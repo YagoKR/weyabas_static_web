@@ -29,6 +29,8 @@ const description = "A site about movies, TV shows, etc.";
     <meta name="generator" content={Astro.generator} />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* Chrome móvil: se sincroniza con el tema desde Header.astro. */}
+    <meta name="theme-color" content="#0a0a0f" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/weyaluseries.svg" />
     <link rel="icon" href="/weyaluseries.ico" />
@@ -37,6 +39,31 @@ const description = "A site about movies, TV shows, etc.";
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
       rel="stylesheet"
     />
+
+    {/*
+      Tema guardado, aplicado ANTES del primer pintado.
+
+      Debe ser un script inline y vivir en el <head>: si esperásemos al script
+      (diferido) de Header.astro, la página se pintaría en oscuro y saltaría a
+      claro unos milisegundos después (FOUC).
+
+      Sin atributo data-theme = oscuro, que es el diseño original.
+    */}
+    <script is:inline>
+      (() => {
+        try {
+          if (localStorage.getItem("theme") === "light") {
+            document.documentElement.dataset.theme = "light";
+            // Keep the browser chrome in sync from the very first paint too.
+            document
+              .querySelector('meta[name="theme-color"]')
+              ?.setAttribute("content", "#f5f3ee");
+          }
+        } catch {
+          /* Almacenamiento bloqueado: se queda en oscuro. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <slot />

@@ -113,7 +113,9 @@ const animePosts = await client.fetch(`
               <h1 class="hero-title">{mainPost?.title}</h1>
             </a>
             <div class="hero-meta">
-              <span>by <strong style="color:#fff">{mainPost?.author}</strong></span>
+              {/* El color lo pone .hero-meta strong (ver Style.astro): tinta oscura
+                  en móvil, blanco solo cuando el texto va sobre la foto. */}
+              <span>by <strong>{mainPost?.author}</strong></span>
               <span class="dot">◆</span>
               <span>{naturalDate(mainPost?.date)}</span>
               <span class="dot">◆</span>

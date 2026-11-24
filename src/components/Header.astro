@@ -28,7 +28,7 @@ const listItems =
   baseItems.length < 4 ? [...baseItems, ...baseItems] : baseItems;
 ---
 
-<header>
+<header class="site-header">
   <!-- TOPBAR -->
   <div class="topbar">
     <div class="topbar-inner">
@@ -86,7 +86,7 @@ const listItems =
   <!-- HEADER -->
 
   <div class="header-inner">
-    <div>
+    <div class="brand">
       <div class="logo">
         <a href="/">
           <span class="logo-w">Weyalu</span><span class="logo-accent"
@@ -97,7 +97,65 @@ const listItems =
       <div class="logo-sub">Series · Anime · Tech · Deals</div>
     </div>
 
-    <nav>
+    {/*
+      Botones de la cabecera.
+      - .theme-toggle: alterna oscuro (por defecto) / claro.
+      - .nav-toggle: solo se muestra por debajo de 1024px (ver Style.astro).
+      Los dos comparten caja y se agrupan aquí para que en móvil queden juntos
+      a la derecha y no se separen cuando el header hace wrap.
+    */}
+    <div class="header-actions">
+      <button
+        type="button"
+        class="theme-toggle"
+        data-theme-toggle
+        aria-label="Switch to light mode"
+        title="Switch to light mode"
+      >
+        {/* El icono muestra el modo al que se cambiaría: sol en oscuro,
+            luna en claro. El CSS decide cuál se ve. */}
+        <svg
+          class="theme-icon theme-icon-sun"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path
+            d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41"
+          ></path>
+        </svg>
+        <svg
+          class="theme-icon theme-icon-moon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="site-nav"
+        aria-label="Open menu"
+      >
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+    </div>
+
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation">
       <a href="/" class={`nav-link ${isActive("/") ? "active" : ""}`}>News</a>
       <a
         href="/category/series"
@@ -139,3 +197,95 @@ const listItems =
     </form>
   </div>
 </header>
+
+<script>
+  /*
+   * Menú móvil.
+   *
+   * El estado vive en una sola clase (.is-nav-open) sobre el <header>, y el CSS
+   * decide qué se ve en cada tamaño de pantalla. Así no hay que sincronizar
+   * estilos desde JavaScript: el botón solo cambia el estado y los atributos
+   * de accesibilidad.
+   */
+  const header = document.querySelector("header.site-header");
+  const navToggle = header?.querySelector(".nav-toggle");
+  const siteNav = document.getElementById("site-nav");
+
+  if (header && navToggle) {
+    const setOpen = (open: boolean) => {
+      header.classList.toggle("is-nav-open", open);
+      navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+
+    navToggle.addEventListener("click", () => {
+      setOpen(!header.classList.contains("is-nav-open"));
+    });
+
+    // Al pulsar un enlace se navega a otra página; cerramos por si el navegador
+    // restaura el estado desde el historial (bfcache).
+    siteNav?.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement).closest("a")) setOpen(false);
+    });
+
+    // Escape cierra el panel (convención habitual de los menús desplegables).
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+
+    // Si la ventana crece hasta el layout de escritorio, el panel ya no existe
+    // visualmente: limpiamos el estado para que el botón vuelva a "cerrado".
+    window
+      .matchMedia("(min-width: 1024px)")
+      .addEventListener("change", (event) => {
+        if (event.matches) setOpen(false);
+      });
+  }
+
+  /*
+   * Tema claro / oscuro.
+   *
+   * El modo oscuro es el de por defecto: sin atributo en <html> no se aplica
+   * ningún override. El claro se activa con data-theme="light", que es lo que
+   * lee la hoja de estilos (:root[data-theme="light"]).
+   *
+   * Layout.astro aplica el tema guardado antes del primer pintado para que no
+   * haya destello; aquí solo se cambia y se guarda.
+   */
+  const themeToggle = document.querySelector<HTMLElement>("[data-theme-toggle]");
+
+  if (themeToggle) {
+    const root = document.documentElement;
+
+    const syncThemeUI = () => {
+      const isLight = root.dataset.theme === "light";
+      const label = isLight ? "Switch to dark mode" : "Switch to light mode";
+      themeToggle.setAttribute("aria-label", label);
+      themeToggle.setAttribute("title", label);
+
+      // Mobile browsers tint their chrome with this; keep it in sync.
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", isLight ? "#f5f3ee" : "#0a0a0f");
+    };
+
+    syncThemeUI();
+
+    themeToggle.addEventListener("click", () => {
+      const isLight = root.dataset.theme === "light";
+      if (isLight) {
+        delete root.dataset.theme;
+      } else {
+        root.dataset.theme = "light";
+      }
+
+      try {
+        localStorage.setItem("theme", isLight ? "dark" : "light");
+      } catch {
+        // Private mode / storage disabled: the toggle still works for this page.
+      }
+
+      syncThemeUI();
+    });
+  }
+</script>

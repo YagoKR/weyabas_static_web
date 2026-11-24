@@ -28,3 +28,6 @@ pnpm-debug.log*
 
 # Prettier formatter
 prettier.config.mjs
+
+# .wrangler
+.wrangler/

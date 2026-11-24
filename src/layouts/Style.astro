@@ -1,74 +1,270 @@
 <style is:global>
-  /* BEGIN GLOBAL PAGE STYLE */
+  /* ═══════════════════════════════════════════════════════════════════════════
+     WEYALUSERIES — GLOBAL STYLESHEET (v2)
+
+     This file is the single source of truth for the whole site. It replaces the
+     previous version, which had grown by appending "fix layers" at the bottom:
+     three different container widths, five overlapping breakpoints and ~30
+     rules re-declared further down (many with !important), so nobody could tell
+     which declaration actually won.
+
+     HOUSE RULES — please keep them, they are what makes this file predictable:
+
+     1. MOBILE-FIRST.
+        The base rules describe a phone (~360px). Anything that changes for a
+        bigger screen lives inside a `min-width` media query, in ascending
+        order. There are no `max-width` queries in this file at all: they force
+        you to un-do things later, which is how the old sheet ended up with
+        rules fighting each other.
+
+     2. ONE CONTAINER.
+        `.container` is the only element that decides horizontal width and
+        gutters. Page-level <main> elements have NO global width or padding
+        (pages opt into a shell: .article-container, .series-container,
+        .search-container, .legal-container). A component must never set its
+        own max-width to "fix" alignment.
+
+     3. BREAKPOINTS (the only widths used in this file):
+          480px  small phones in landscape → cookie banner goes inline
+          520px  news grid: 1 → 2 columns
+          640px  tablets in portrait      → 2-column hero, hero text over image,
+                                            footer 2 columns, list rows side by side
+          900px  tablets in landscape     → 2-column hero, 3-column footer
+         1024px  laptops                  → real nav bar + sidebar column
+         1200px  wide laptops             → 3-up news grid
+         1280px  desktop                  → wider sidebar
+
+     4. NO !important. If a rule does not win, the selector is wrong — fix the
+        selector, do not shout at it. The only exception is the
+        `prefers-reduced-motion` block at the end, which has to override
+        component animations on purpose.
+
+     5. HEIGHT COMES FROM CONTENT.
+        Images use `aspect-ratio` + `object-fit: cover`, never a fixed pixel
+        height. Fixed heights were the reason hero/cards broke when resized.
+
+     6. SIZING IS FLUID.
+        Font sizes come from the type scale below (clamp() where it matters),
+        spacing from the --sp-* scale. No magic pixel numbers.
+
+     7. HOVER MUST NOT REFLOW.
+        Hover changes colour/border/opacity. It never changes font-size or
+        padding (the old nav grew 8px on hover and pushed the header around).
+
+     8. THEMES.
+        Dark is the default and lives in `:root`. Light is
+        `:root[data-theme="light"]`, applied by the toggle in the header.
+        Every colour is a token, and every token exists in both blocks — a new
+        colour must be added to both, or light mode silently inherits the dark
+        value (white text on a white card). Component rules never hardcode a
+        colour for text or surfaces: only tags, buttons and badges that are
+        deliberately identical in both themes may use a literal (e.g. white on
+        a category colour).
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     1. DESIGN TOKENS
+     Everything visual is defined here, in two palettes: dark (default) and
+     light (opt-in). Component rules only reference variables, which is why the
+     whole site can change theme without touching a single component rule.
+     ─────────────────────────────────────────────────────────────────────────── */
   :root {
-    /* Fondos */
+    color-scheme: dark;
+
+    /* Surfaces (from darkest to lightest) */
     --bg: #0a0a0f;
     --bg2: #11111a;
     --bg3: #181824;
     --bg4: #47474d;
-
     --border: #1e1e2e;
+    --border-strong: #2e2e42;
 
-    /* Tags */
+    /* Sticky header: --bg is the opaque fallback, this is the translucent
+       version used with backdrop-filter. */
+    --header-bg: rgba(10, 10, 15, 0.92);
 
-    /* 
-    Importante!
-
-    Cuando se aplica el estilo CSS a un tag, se deriva la clase CSS del componente
-    en base a la lista de categorias definidas en el schema (posts.ts). De manera que:
-      - Si en posts.ts hay una categoria llamada con valor "xyz", la clase CSS 
-      DEBE LLAMARSE NECESARIAMENTE --tag-xyz para que el estilo aplique correctamente. 
-    */
+    /* Category tag colours.
+       IMPORTANT: the class name is derived from the category value in the
+       Sanity schema (src/schemaTypes/post.ts). A category "xyz" needs a
+       --tag-xyz variable AND a .tag-xyz / .bg-xyz rule. Keep all three in sync.
+       These are NOT re-declared in the light theme: the tag colour is the
+       category's identity and must look the same in both modes. */
     --tag-series: #005c8a;
     --tag-anime: #7a0092;
     --tag-movies: #946000;
     --tag-tech: #008d47;
     --tag-theories: #ff978f;
 
-    /* Colores */
+    /* Accents. --purple / --orange / --red are also referenced by inline
+       styles in the .astro components, so these names are part of the API. */
     --neon: #00aaff;
+    --neon-hover: #33bbff;
     --neon-dim: #0066cc;
     --neon-glow: 0 0 18px #00aaff55;
     --neon-glow-strong: 0 0 4px #00aaff99;
+    --on-accent: #06121c; /* text/icons that sit ON a --neon surface */
+    --red: #ff3355;
+    --purple: #aa55ff;
+    --orange: #ff8800;
+    --orange-hover: #ffaa33;
 
+    /* Text */
     --text-primary: #e8e8f0;
     --text-secondary: #9393b3;
     --text-muted: #6e6e99;
+    --ink-strong: #e6eefd; /* headings / emphasis: maximum contrast ink */
 
-    --red: #ff3355;
-    --green: #00ff88;
-    --purple: #aa55ff;
-    --orange: #ff8800;
-    --white: #e6eefd;
+    /* Surfaces that must keep their own contrast in BOTH themes:
+       the social icons are white-on-transparent PNGs, so their chip stays dark
+       even on the light theme (otherwise the X logo disappears). */
+    --social-bg: #181824;
+    --social-border: #2e2e42;
+    --social-hover-bg: #202030;
+    --cta-bg: linear-gradient(135deg, #0a1a2e 0%, #0a0a1a 100%);
+    --deals-bg: linear-gradient(135deg, #0a1000 0%, #0a0a0f 100%);
+    --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.6);
 
-    /* Font Sizes */
-    --extralarge: 2.5rem;
-    --large: 2rem;
-    --medium: 1.5rem;
-    --small: 1rem;
-    --extrasmall: 0.85rem;
+    /* Type scale.
+       Micro-labels are mono and stay small on every screen; the three "title"
+       steps use clamp() so a phone gets ~17-26px and a desktop ~22-40px
+       without a single media query. This is what replaced the pile of
+       "font-size: 26px" overrides at the bottom of the old file. */
+    --fs-2xs: 0.6875rem; /* 11px  mono meta, tags, ticker */
+    --fs-xs: 0.8125rem; /* 13px  excerpts, footer links            */
+    --fs-sm: 0.875rem; /* 14px  UI, nav, forms                    */
+    --fs-base: 0.9375rem; /* 15px  body copy                         */
+    --fs-lg: 1.0625rem; /* 17px  card titles, article body         */
+    --fs-xl: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem); /* section titles  */
+    --fs-2xl: clamp(1.5rem, 1.1rem + 2vw, 2.25rem); /* page titles     */
+    --fs-3xl: clamp(1.5rem, 1.05rem + 2.3vw, 2.5rem); /* hero / article  */
+
+    /* Spacing scale (4px base). Use these instead of raw padding numbers. */
+    --sp-1: 0.25rem;
+    --sp-2: 0.5rem;
+    --sp-3: 0.75rem;
+    --sp-4: 1rem;
+    --sp-5: 1.5rem;
+    --sp-6: 2rem;
+    --sp-7: 2.5rem;
+    --sp-8: 3rem;
+    --sp-9: 4rem;
+    --sp-10: 5rem;
+
+    /* Layout */
+    --container-max: 1280px;
+    /* Gutters grow with the screen but never eat more than ~8% per side.
+       16px on a 360px phone, 32px from 800px up. */
+    --gutter: clamp(16px, 4vw, 32px);
+    --sidebar-w: 300px;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Stacking order. One ladder, documented, instead of 9999 vs 999999. */
+    --z-header: 100;
+    --z-cookie: 1000;
   }
 
+  /* ── LIGHT THEME ──
+
+     Activated by `data-theme="light"` on <html> (Layout.astro sets it before
+     the first paint, Header.astro toggles it). No attribute = the original
+     dark design, byte for byte.
+
+     Only COLOURS are re-declared here. Type, spacing, layout, radius and
+     z-index stay inherited, so the two themes cannot drift apart.
+
+     Contrast targets on the #f5f3ee page: body ≈ 11:1, secondary ≈ 6:1,
+     muted ≈ 5:1, accent links ≈ 5:1 (the brand #00aaff only reaches ~2.5:1 on
+     off-white, which is why the accent is darkened instead of reused). */
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    /* Off-white page, near-white cards (cards are LIGHTER than the page so
+       elevation still reads), warm grey insets for hover/inputs. */
+    --bg: #f5f3ee;
+    --bg2: #fffefb;
+    --bg3: #eae7e0;
+    --bg4: #7c7972;
+    --border: #e2ded4;
+    --border-strong: #cbc6ba;
+
+    --header-bg: rgba(245, 243, 238, 0.92);
+
+    /* Grey ink instead of pure black, as requested. */
+    --text-primary: #2a2a33;
+    --text-secondary: #5b5b6e;
+    --text-muted: #6f6f82;
+    --ink-strong: #1b1b22;
+
+    --neon: #006ca8;
+    --neon-hover: #005582;
+    --neon-dim: #8fb9d4;
+    --neon-glow: 0 0 18px rgba(0, 108, 168, 0.15);
+    --neon-glow-strong: 0 0 4px rgba(0, 108, 168, 0.25);
+    --on-accent: #ffffff;
+
+    /* Brand accents keep their hue but are darkened for white backgrounds. */
+    --red: #d92642;
+    --purple: #7b2fd4;
+    --orange: #a8560a;
+    --orange-hover: #8a4508;
+
+    /* Still dark: white-on-transparent icon glyphs. */
+    --social-bg: #23232d;
+    --social-border: #23232d;
+    --social-hover-bg: #2e2e3a;
+    --cta-bg: linear-gradient(135deg, #e9f3fb 0%, #f6f9fc 100%);
+    --deals-bg: linear-gradient(135deg, #f2f5e8 0%, #f8f5ee 100%);
+    --shadow-lg: 0 12px 30px rgba(30, 30, 45, 0.12);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     2. RESET & BASE
+     ─────────────────────────────────────────────────────────────────────────── */
   *,
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+
+  * {
     margin: 0;
     padding: 0;
   }
 
   html {
     scroll-behavior: smooth;
-    font-size: var(--small);
+    -webkit-text-size-adjust: 100%;
+    /* Paints the overscroll/rubber-band area with the theme colour. */
+    background: var(--bg);
   }
 
   body {
     background: var(--bg);
     color: var(--text-primary);
-    font-family: "Inter", sans-serif;
-    /* font-size: 15px; */
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-size: var(--fs-base);
     line-height: 1.6;
-    overflow-x: hidden;
+    /* Safety net ONLY: nothing below is allowed to overflow horizontally.
+       The old sheet used this to hide real overflow bugs (clipped sidebars,
+       cut-off cards). If you ever need it, there is a layout bug to fix. */
+    overflow-x: clip;
+  }
+
+  /* Images never force their container wider than the viewport. Height is
+     left to aspect-ratio / explicit rules. */
+  img,
+  svg,
+  video,
+  iframe {
+    display: block;
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
   }
 
   a {
@@ -76,162 +272,2274 @@
     text-decoration: none;
   }
 
-  img {
-    display: block;
-    width: 100%;
+  a:hover {
+    color: var(--neon-hover);
   }
 
-  /* Scanline textures are lowkey ugly as fudge on websites. Consider deleting. */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-  /* ── SCANLINE TEXTURE ──
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(0,0,0,0.03) 2px,
-      rgba(0,0,0,0.03) 4px
-    );
-    pointer-events: none;
-    z-index: 9999;
-  } */
+  button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
 
-  /* END GLOBAL PAGE STYLE */
+  ul,
+  ol {
+    list-style: none;
+  }
 
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.2;
+    font-weight: 700;
+    /* Long unbroken words (URLs, titles in caps) must wrap, not overflow. */
+    overflow-wrap: break-word;
+  }
 
-  /* LOGO */
+  :focus-visible {
+    outline: 2px solid var(--neon);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 
-  /* .logo: controls the <div> tag that contains the logo of the site and the subtext that accompanies the logo.  */
+  ::selection {
+    background: var(--neon);
+    color: var(--on-accent);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     3. LAYOUT PRIMITIVES
+     The container is shared by the topbar, the header, the page body and the
+     footer so every horizontal edge lines up on every page.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .container,
+  .topbar-inner,
+  .header-inner {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Page shells.
+     These are the <main> elements of the different page types. Putting the
+     width here (and not on `main` globally) is what stops the old
+     "main padding + container padding + media-query padding" triple gutter. */
+  .article-container,
+  .series-container,
+  .search-container,
+  .legal-container {
+    width: 100%;
+    margin-inline: auto;
+    padding: var(--sp-6) var(--gutter) var(--sp-9);
+  }
+
+  /* Reading measure: ~75 characters per line, the reason the article page
+     existed with max-width 800px before a later rule silently overrode it. */
+  .article-container {
+    max-width: 820px;
+  }
+
+  .series-container {
+    max-width: 960px;
+  }
+
+  .search-container {
+    max-width: 900px;
+  }
+
+  .legal-container {
+    max-width: 780px;
+  }
+
+  .page-main {
+    padding-block: var(--sp-6) var(--sp-9);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     4. TOPBAR (breaking-news ticker + social links)
+
+     The ticker is a marquee: the first group is duplicated in the markup, and
+     the animation moves the pair by exactly -50%. The wrapper needs
+     `min-width: 0` so it can shrink inside the flex row — without it the
+     ticker's intrinsic width pushes the whole bar wider than the screen.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .topbar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    padding-block: 6px;
+  }
+
+  .topbar-ticker-wrapper {
+    flex: 1 1 auto;
+    min-width: 0; /* ← the fix for the ticker pushing the bar off-screen */
+    overflow: hidden;
+  }
+
+  .topbar-ticker {
+    display: flex;
+    width: max-content;
+    animation: ticker-slide 60s linear infinite;
+  }
+
+  .topbar-ticker-wrapper:hover .topbar-ticker {
+    animation-play-state: paused;
+  }
+
+  .ticker-group {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding-right: 2rem; /* must equal the gap, or the loop jumps */
+  }
+
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-3);
+    white-space: nowrap;
+  }
+
+  .ticker-item a {
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .ticker-item a:hover {
+    color: var(--neon);
+  }
+
+  .ticker-dot {
+    color: var(--neon);
+    font-size: 0.5rem;
+  }
+
+  .topbar-right {
+    display: none; /* phones: the ticker keeps the full width */
+    flex: 0 0 auto;
+    gap: var(--sp-3);
+  }
+
+  .topbar-right a {
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .topbar-right a:hover {
+    color: var(--neon);
+  }
+
+  @keyframes ticker-slide {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* From tablet width there is room for the social links next to the ticker.
+     They are repeated in the footer, so hiding them on phones costs nothing
+     and stops "YouTube" being chopped off at the right edge. */
+  @media (min-width: 640px) {
+    .topbar-right {
+      display: flex;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     5. HEADER & NAVIGATION
+
+     Mobile  : brand + hamburger on row 1; the nav and the search field open as
+               a panel underneath (rows 2 and 3) when `is-nav-open` is set by
+               the script in Header.astro.
+     Desktop : one row — brand | nav | search.
+
+     The header is sticky, so the closed state is deliberately kept to ONE row:
+     the old version was 270px tall on a phone (a third of the screen) because
+     logo + 6 links + search simply wrapped.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    /* Semi-transparent + blur so content scrolling underneath stays readable.
+       The opaque --bg first is the fallback for browsers without
+       backdrop-filter; --header-bg is themed. */
+    background: var(--bg);
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    padding-block: var(--sp-3);
+  }
+
+  .brand {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  /* ── LOGO ── */
   .logo {
     font-family: "Barlow Condensed", sans-serif;
     font-weight: 900;
-    font-size: var(--extralarge);
-    letter-spacing: -0.5px;
-    text-transform: uppercase;
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    letter-spacing: -0.02em;
     line-height: 1;
+    text-transform: uppercase;
   }
 
-  /* .logo-w: controls the WEYALU part of the logo. */
+  /* The link must not paint the logo in the global link colour. */
+  .logo a,
+  .logo a:hover {
+    color: inherit;
+  }
+
+  /* The two halves now inherit the logo size. The old sheet gave the wrapper
+     40px and both halves 32px, which is why the footer logo and the header
+     logo never matched. */
+  .logo-w,
+  .logo-accent {
+    font-size: inherit;
+  }
+
   .logo-w {
     color: var(--text-primary);
-    font-size: var(--large);
   }
-  /* .logo-accent: controls the SERIES part of the logo. */
+
   .logo-accent {
     color: var(--neon);
-    font-size: var(--large);
     text-shadow: var(--neon-glow-strong);
-    position: relative;
   }
-  /* .logo-sub: controls the text that goes under the logo. */
+
   .logo-sub {
-    font-family: "JetBrains Mono", monospace;
-    font-size: var(--extrasmall);
-    color: var(--text-muted);
-    letter-spacing: 3px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.625rem;
+    /* Tighter than on desktop on purpose: with the theme + menu buttons the
+       tagline is the widest part of the brand block, and it must not push the
+       header onto a second row on a 360px phone. */
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    margin-top: 2px;
+    color: var(--text-muted);
+    margin-top: 4px;
   }
 
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* HEADER */
-
-  /* .header-search: controls the search form. */
-  .header-search {
+  /* ── HEADER ACTIONS (theme toggle + hamburger) ──
+     The wrapper keeps the two buttons together at the right of the phone
+     header. On desktop the hamburger disappears and the toggle moves to the
+     end of the row (see the order rules in the ≥1024 block). */
+  .header-actions {
+    order: 1;
     display: flex;
     align-items: center;
-    background: var(--bg3);
-    border: 1px solid var(--bg4);
-    border-radius: 0.5rem;
-    padding: 0.4rem 0.8rem;
+    gap: var(--sp-2);
+    margin-left: auto;
   }
 
-  /* .header-search input: controls the input area of the search form. */
-  .header-search input {
-    background: none;
-    border: none;
-    outline: none;
-    margin-left: 1em;
+  /* Shared box for both icon buttons. */
+  .nav-toggle,
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px; /* minimum comfortable tap target */
+    height: 44px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     color: var(--text-primary);
-    font-size: var(--small);
-    font-family: "Inter", sans-serif;
+    transition: border-color 0.2s ease, color 0.2s ease;
   }
 
-  /* .header-search:focus-within: controls how the search box should display when the user clicks on it. */
+  .nav-toggle {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .nav-toggle:hover,
+  .theme-toggle:hover {
+    border-color: var(--neon);
+    color: var(--neon);
+  }
+
+  /* The icon shows the mode you would switch TO: sun in dark, moon in light. */
+  .theme-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .theme-icon-moon {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-icon-sun {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-icon-moon {
+    display: block;
+  }
+
+  .nav-toggle-bar {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  /* Open state: the three bars become an X. */
+  .site-header.is-nav-open .nav-toggle-bar:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .site-header.is-nav-open .nav-toggle-bar:nth-child(2) {
+    opacity: 0;
+  }
+
+  .site-header.is-nav-open .nav-toggle-bar:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  /* ── NAV (mobile drawer) ── */
+  .site-nav {
+    order: 2;
+    flex: 1 1 100%;
+    display: none; /* opened by Header.astro toggling .is-nav-open */
+    flex-direction: column;
+    gap: 2px;
+    /* If a future section adds many links, the panel scrolls instead of
+       pushing the page height beyond the viewport. */
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    padding-block: var(--sp-2);
+  }
+
+  .site-header.is-nav-open .site-nav {
+    display: flex;
+  }
+
+  .nav-link {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 600;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    padding: 12px 10px;
+    position: relative;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  /* No font-size change on hover — that used to reflow the entire header. */
+  .nav-link:hover {
+    color: var(--text-primary);
+    background: var(--bg3);
+  }
+
+  .nav-link.active {
+    color: var(--neon);
+  }
+
+  /* Drawer rows are full width, so a bottom underline would read as a
+     separator. On phones the active page is marked with a left bar instead. */
+  .nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--neon);
+  }
+
+  .nav-deals {
+    background: var(--neon);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+
+  .nav-deals:hover {
+    background: var(--orange);
+    color: var(--on-accent);
+  }
+
+  /* ── SEARCH ── */
+  .header-search {
+    order: 3;
+    flex: 1 1 100%;
+    display: none; /* shown with the drawer on mobile, always on desktop */
+    align-items: center;
+    gap: var(--sp-2);
+    background: var(--bg3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.75rem;
+  }
+
+  .site-header.is-nav-open .header-search {
+    display: flex;
+    margin-bottom: var(--sp-2);
+  }
+
   .header-search:focus-within {
     border-color: var(--neon);
     box-shadow: var(--neon-glow);
   }
 
-  /* .search-icon: controls the icon shown next to the input. */
-  .search-icon {
-    color: var(--text-muted);
-    font-size: var(--small);
+  .header-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: none;
+    border: 0;
+    outline: 0;
+    color: var(--text-primary);
+    font-size: var(--fs-sm);
   }
 
-  /* .header-search input::placeholder: controls the way the placeholder text on the input form should display. */
   .header-search input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .search-icon {
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+
+  /* ── DESKTOP HEADER ──
+     From 1024px the drawer disappears and the three blocks share one row.
+     The nav may scroll horizontally if a translation ever makes the labels
+     longer; it must never wrap and push the search onto a second line. */
+  @media (min-width: 1024px) {
+    .header-inner {
+      flex-wrap: nowrap;
+      gap: var(--sp-4);
+    }
+
+    .logo-sub {
+      letter-spacing: 0.18em;
+    }
+
+    .header-actions {
+      order: 3;
+      margin-left: 0;
+    }
+
+    /* Slightly smaller on desktop, where the pointer is a mouse. */
+    .nav-toggle,
+    .theme-toggle {
+      width: 38px;
+      height: 38px;
+    }
+
+    .nav-toggle {
+      display: none;
+    }
+
+    .site-nav {
+      order: 0;
+      display: flex;
+      flex-direction: row;
+      flex: 1 1 auto;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      max-height: none;
+      overflow-x: auto;
+      overflow-y: visible;
+      border-top: 0;
+      padding-block: 0;
+      scrollbar-width: none;
+    }
+
+    .site-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-link {
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+
+    .nav-link.active::after {
+      left: 10px;
+      right: 10px;
+      top: auto;
+      bottom: 2px;
+      width: auto;
+      height: 2px;
+    }
+
+    .header-search {
+      order: 0;
+      display: flex;
+      flex: 0 1 260px;
+      margin-bottom: 0;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     6. HERO (main story + two secondary stories)
+
+     Phone       : everything stacked; the text sits BELOW the photo (no
+                   absolute overlay — that was why the title and meta spilled
+                   over the image and wrapped mid-sentence at 390px).
+     ≥640px      : the text moves onto the image with a gradient, as designed.
+     ≥900px      : two columns, the main story spans both rows.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .hero {
+    padding-block: var(--sp-4) var(--sp-2);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+
+  .hero-main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden; /* clips the photo to the rounded corners */
+  }
+
+  .hero-main-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--bg3);
+  }
+
+  .hero-main-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .hero-main:hover .hero-main-img img {
+    transform: scale(1.02);
+  }
+
+  .hero-main-content {
+    padding: var(--sp-4);
+  }
+
+  .hero-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-3xl);
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+    margin-block: var(--sp-2) var(--sp-3);
+  }
+
+  .hero-title:hover {
+    color: var(--neon);
+  }
+
+  /* The meta line is a row of small mono chunks. `flex-wrap` lets it fall to a
+     second line on narrow screens, and `white-space: nowrap` on the children
+     keeps "2 days ago" / "6 min read" from breaking in the middle. */
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--sp-3);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+
+  .hero-meta > * {
+    white-space: nowrap;
+  }
+
+  .hero-meta strong {
+    color: var(--ink-strong);
+  }
+
+  .dot {
+    color: var(--neon);
+  }
+
+  /* ── SECONDARY HERO CARDS ── */
+  .hero-secondary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    transition: background 0.2s ease;
+  }
+
+  .hero-secondary:hover {
+    background: var(--bg3);
+  }
+
+  .hero-secondary-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg3);
+  }
+
+  .hero-secondary-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .secondary-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-lg);
+    line-height: 1.25;
+    color: var(--text-primary);
+    transition: color 0.2s ease;
+  }
+
+  .hero-secondary:hover .secondary-title {
+    color: var(--neon);
+  }
+
+  .hero-tags {
+    margin-top: 0;
+  }
+
+  /* ≥640px: text over the photo, with a gradient that guarantees contrast.
+     The two secondary stories also move side by side here, so a tablet does
+     not have to scroll through three full-width hero cards. */
+  @media (min-width: 640px) {
+    .hero-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero-main {
+      grid-column: 1 / -1;
+    }
+
+    .hero-main-img {
+      aspect-ratio: 16 / 9;
+    }
+
+    .hero-main-content {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: clamp(20px, 3vw, 32px);
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.95) 0%,
+        rgba(0, 0, 0, 0.6) 55%,
+        transparent 100%
+      );
+    }
+
+    /* From here the headline sits ON the photo, under a gradient that is dark
+       in both themes (the image needs it to stay readable). So this text keeps
+       light colours even in light mode. Scoped to ≥640px on purpose: on phones
+       the same headline sits under the image, on the themed card background,
+       and must use the normal ink colour. */
+    .hero-title,
+    .hero-meta strong {
+      color: #fff;
+    }
+
+    .hero-main-content .hero-title:hover {
+      color: #7fd4ff;
+    }
+
+    .hero-meta {
+      color: #d7d7e4;
+    }
+
+    .hero-main-content .dot {
+      color: #7fd4ff;
+    }
+  }
+
+  /* ≥900px: main story on the left (2 rows), the two secondaries stacked on
+     the right. Both columns are `minmax(0, …)` so long headlines can never
+     blow the grid wider than the container (the old 75% + 25% + 1% gap added
+     up to 101% and clipped the sidebar by ~11px). */
+  @media (min-width: 900px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: var(--sp-3);
+    }
+
+    .hero-main {
+      grid-column: auto;
+      grid-row: 1 / 3;
+    }
+
+    .hero-main-img {
+      flex: 1 1 auto;
+      aspect-ratio: auto;
+      min-height: 240px;
+    }
+
+    .hero-secondary-img {
+      aspect-ratio: auto;
+      height: clamp(110px, 9vw, 150px);
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     7. SECTION HEADERS ("● Latest News ─────── All News →")
+
+     On a phone the title, the flexible line and the button must be allowed to
+     wrap as a unit. The old version squashed the title into two lines, the
+     line to 0px and the button to two lines. `flex-wrap` + a shrinking title
+     fixes it without any breakpoint.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    margin-bottom: var(--sp-3);
+  }
+
+  .section-neon-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--neon);
+    box-shadow: var(--neon-glow-strong);
+  }
+
+  .section-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-xl);
+    line-height: 1.1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .section-line {
+    flex: 1 1 40px;
+    min-width: 16px;
+    height: 1px;
+    background: linear-gradient(to right, var(--neon), transparent);
+  }
+
+  .section-more {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--neon);
+    border: 1px solid var(--neon-dim);
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    transition: background 0.2s ease;
+  }
+
+  .section-more:hover {
+    background: var(--bg3);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     8. TAGS
+     ─────────────────────────────────────────────────────────────────────────── */
+  .tags-container {
+    display: flex;
+    flex-wrap: wrap; /* was nowrap → several categories overflowed the card */
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 8px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-radius: var(--radius-sm);
+    color: #fff;
+  }
+
+  .tag-series {
+    background: var(--tag-series);
+  }
+
+  .tag-anime {
+    background: var(--tag-anime);
+  }
+
+  .tag-movies {
+    background: var(--tag-movies);
+  }
+
+  .tag-tech {
+    background: var(--tag-tech);
+  }
+
+  /* Light pink background: white text fails contrast, so this one flips to
+     near-black. Keep the exception documented instead of hiding it. */
+  .tag-theories {
+    background: var(--tag-theories);
+    color: #2a1010;
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     9. CONTENT LAYOUT (articles column + sidebar)
+     Single column until 1024px; the sidebar is 300/320px on wide screens.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+    padding-bottom: var(--sp-8);
+  }
+
+  /* `min-width: 0` on grid/flex children is what allows long words, images and
+     code blocks to shrink instead of forcing the column wider. */
+  .main-col {
+    min-width: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .content-layout {
+      grid-template-columns: minmax(0, 1fr) var(--sidebar-w);
+      gap: var(--sp-5);
+      align-items: start;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --sidebar-w: 320px;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     10. CARDS
+
+     One card component is shared by the news grid, the Series/Anime rails and
+     the listing pages. The image is ALWAYS 16/9 with `object-fit: cover`:
+     the old sheet had `height: 160px` + `object-fit: contain` on mobile, which
+     produced black letterbox bars and distorted thumbnails.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  /* 2-up from 520px (covers tablets with the sidebar hidden), 3-up once the
+     desktop layout has room for it. auto-fill is avoided here on purpose: the
+     column count must be predictable at the 1024/1280 breakpoints. */
+  @media (min-width: 520px) {
+    .card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .card-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg3);
+  }
+
+  /* The image box. `.card-img` can be a <div>, an <a> or an <img> depending on
+     the component, so the rule has to work for all three cases. */
+  .card-img,
+  .card-img-link {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--bg3);
+  }
+
+  .card-img img,
+  .card-img-link img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* When the class is applied to the <img> itself (Series/Anime sections). */
+  img.card-img {
+    object-fit: cover;
+  }
+
+  .card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-3) var(--sp-4);
+  }
+
+  .card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-lg);
+    line-height: 1.25;
+    color: var(--text-primary);
+    transition: color 0.2s ease;
+  }
+
+  .card:hover .card-title {
+    color: var(--neon);
+  }
+
+  .card-excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  /* Pushes the date/reading time to the bottom so cards in a row line up. */
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--sp-3);
+    margin-top: auto;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
     color: var(--text-secondary);
   }
 
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
+  .card-meta > * {
+    white-space: nowrap;
+  }
 
-  /* BREAKING NEWS */
+  /* Series/Anime cards put the tag directly inside .card-body (no
+     .tags-container wrapper), so it would stretch to the full card width.
+     This keeps the badge hugging its text in every card layout. */
+  .card-body > .tag {
+    align-self: flex-start;
+  }
 
-  /* The .breaking-* classes are very inconsistent. It seems the "ticker" classes control most of the styles. */
-
-  /* .breaking-label: does not work. The label no longer appears. Consider deleting or reimplementing. */
-
-  /* .breaking-label {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-    background: var(--red);
+  /* ── IMAGE PLACEHOLDERS (when a post has no photo) ── */
+  .img-placeholder {
     display: flex;
     align-items: center;
-    padding: 0 16px;
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    font-size: var(--verysmall);
-    letter-spacing: 2px;
-    color: #fff;
-    z-index: 2;
-    } */
+    justify-content: center;
+    background: var(--bg3);
+    color: var(--text-secondary);
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: clamp(1rem, 4vw, 1.75rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
 
-  /* Legacy code: consider deletion. */
-  /* .breaking-scroll a::before {
-    content: '◆';
-    margin-right: 40px;
-    opacity: 0.5;
-    } */
+  /* Declared after .card-img so the flex centring wins for placeholders. */
+  .img-placeholder.card-img {
+    display: flex;
+  }
 
-  .breaking-bar {
+  /* ───────────────────────────────────────────────────────────────────────────
+     11. HORIZONTAL RAIL (Series / Anime deep-dive rows)
+
+     Phones : a swipeable, snap-scrolling rail. Cards are 76% wide so the next
+              one peeks in and the row reads as scrollable. (The old version
+              bled to the screen edges with negative margins; that made the
+              parent column report horizontal overflow, so the bleed is gone.)
+     ≥640px : a normal grid that fills the column.
+
+     Note: this is the only place where the base style is the phone-only one
+     (`display: flex` + overflow), because a scrolling rail is inherently a
+     small-screen component. It is reset to `display: grid` at 640px.
+
+     The old name `.horizontal-scroll` is kept because the components use it.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .horizontal-scroll {
+    display: flex;
+    gap: var(--sp-3);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--sp-2);
+    scrollbar-width: thin;
+  }
+
+  .horizontal-scroll > * {
+    flex: 0 0 76%;
+    max-width: 300px;
+    scroll-snap-align: start;
+    height: auto; /* cards keep their own height inside the rail */
+  }
+
+  /* From 640px the rail becomes a normal grid that fills the column.
+     Two columns on tablets, four on desktop: the sections always show four
+     stories, so these two steps keep every row full (no orphan card alone on
+     a second line, which is what auto-fill produced for 4 items / 3 columns). */
+  @media (min-width: 640px) {
+    .horizontal-scroll {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: visible;
+      padding-bottom: 0;
+      scroll-snap-type: none;
+    }
+
+    .horizontal-scroll > * {
+      flex: initial;
+      max-width: none;
+      height: 100%;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .horizontal-scroll {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     12. AD SLOTS
+     ─────────────────────────────────────────────────────────────────────────── */
+  .ad-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: clamp(70px, 10vw, 90px);
+    margin-block: var(--sp-5);
+    background: var(--bg3);
+    border: 1px dashed var(--border);
+  }
+
+  .ad-slot span {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     13. SIDEBAR & WIDGETS
+     The sidebar is a flex column: widgets no longer carry their own
+     margin-bottom, spacing is decided in one place.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+    min-width: 0;
+  }
+
+  .sidebar-widget {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--neon);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    padding: var(--sp-4);
+  }
+
+  .widget-title {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+
+  .widget-title::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
     background: var(--neon);
-    padding: 8px 0;
+    box-shadow: var(--neon-glow);
+  }
+
+  /* ── TRENDING LIST ── */
+  .trending-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    padding-block: var(--sp-3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trending-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .trending-num {
+    flex: 0 0 auto;
+    width: 28px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--border-strong);
+    transition: color 0.2s ease;
+  }
+
+  .trending-item:hover .trending-num {
+    color: var(--neon);
+    text-shadow: var(--neon-glow);
+  }
+
+  .trending-text {
+    min-width: 0;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 600;
+    font-size: var(--fs-base);
+    line-height: 1.3;
+    color: var(--text-muted);
+  }
+
+  .trending-item:hover .trending-text {
+    color: var(--text-primary);
+  }
+
+  /* ── TELEGRAM CTA ── */
+  .telegram-cta {
+    padding: var(--sp-5);
+    text-align: center;
+    background: var(--cta-bg);
+    border: 1px solid var(--neon-dim);
+    border-radius: var(--radius-md);
+  }
+
+  .telegram-icon {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Fixed icon size: `width: 40%` used to render a giant logo on a wide card. */
+  .telegram-icon img {
+    width: 56px;
+    height: auto;
+    margin-bottom: var(--sp-2);
+  }
+
+  .telegram-cta h3 {
+    margin-bottom: var(--sp-1);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+  }
+
+  .telegram-cta p {
+    margin-bottom: var(--sp-4);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .btn-telegram {
+    display: block;
+    padding: var(--sp-3);
+    border-radius: var(--radius-sm);
+    background: var(--neon);
+    color: var(--on-accent);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .btn-telegram:hover {
+    background: var(--neon-hover);
+    color: var(--on-accent);
+    box-shadow: var(--neon-glow-strong);
+  }
+
+  /* ── YOUTUBE WIDGET ── */
+  .yt-widget {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--red);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
     overflow: hidden;
+  }
+
+  .yt-header {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .youtube-icon {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+
+  .yt-header-text {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .yt-thumb {
     position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: var(--bg3);
+  }
+
+  .yt-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Play badge, centred with a transform so it stays put at any size. */
+  .yt-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--red);
+    color: #fff;
+    font-size: 1.1rem;
+    box-shadow: 0 0 20px rgba(255, 51, 85, 0.6);
+    transition: transform 0.2s ease-out;
+  }
+
+  .yt-thumb:hover .yt-play {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+
+  .yt-info {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .yt-title {
+    margin-bottom: 2px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-base);
+    color: var(--text-primary);
+  }
+
+  .yt-channel {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.625rem;
+    color: var(--text-muted);
+  }
+
+  /* ── QUICK DEALS WIDGET (sidebar) ── */
+  .deal-card {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+    margin-bottom: var(--sp-3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.2s ease;
+  }
+
+  .deal-card:last-of-type {
+    margin-bottom: 0;
+  }
+
+  .deal-card:hover {
+    border-color: var(--orange);
+  }
+
+  .deal-img-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    background: #fff;
+    /* Border so the white tile still reads on a light card. */
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 1.5rem;
+  }
+
+  .deal-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .deal-name {
+    margin-bottom: 2px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-base);
+    color: var(--text-primary);
+  }
+
+  .deal-price-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  .deal-price {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--orange);
+  }
+
+  .deal-orig {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-secondary);
+    text-decoration: line-through;
+  }
+
+  .deal-badge {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--red);
+    color: #fff;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-2xs);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     14. DEALS STRIP (full-width section, currently commented out in Main.astro)
+     ─────────────────────────────────────────────────────────────────────────── */
+  .deals-strip {
+    padding-block: var(--sp-6);
+    background: var(--deals-bg);
+    border-top: 2px solid var(--orange);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .deals-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    margin-bottom: var(--sp-4);
+  }
+
+  .deals-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-2xl);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--orange);
+  }
+
+  .deals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .deal-full-card {
+    position: relative;
+    padding: var(--sp-4);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .deal-full-card:hover {
+    border-color: var(--orange);
+    transform: translateY(-2px);
+  }
+
+  .deal-full-emoji {
+    margin-bottom: var(--sp-2);
+    font-size: 2rem;
+  }
+
+  .deal-full-name {
+    margin-bottom: var(--sp-1);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-lg);
+    line-height: 1.2;
+    color: var(--text-primary);
+  }
+
+  .deal-full-price {
+    margin-bottom: 2px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--orange);
+  }
+
+  .deal-full-orig {
+    margin-bottom: var(--sp-3);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-secondary);
+    text-decoration: line-through;
+  }
+
+  .deal-full-btn {
+    display: block;
+    padding: var(--sp-2);
+    border-radius: 3px;
+    background: var(--orange);
+    color: #fff;
+    text-align: center;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background 0.2s ease;
+  }
+
+  .deal-full-btn:hover {
+    background: var(--orange-hover);
+    color: #fff;
+  }
+
+  .deal-full-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    background: var(--red);
+    color: #fff;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-xs);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     15. FOOTER
+     1 column on phones → 2 columns + a full-width brand block on tablets →
+     3 columns on desktop. (The old grid declared 4 tracks for 3 children,
+     which left an empty quarter of the page.)
+     ─────────────────────────────────────────────────────────────────────────── */
+  footer {
+    padding-block: var(--sp-8) var(--sp-4);
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+    margin-bottom: var(--sp-6);
+  }
+
+  .footer-brand p {
+    max-width: 46ch;
+    margin-block: var(--sp-3) var(--sp-4);
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .footer-socials {
+    display: flex;
+    gap: var(--sp-2);
+  }
+
+  .social-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    /* Kept dark in both themes: the X logo is a white PNG. */
+    background: var(--social-bg);
+    border: 1px solid var(--social-border);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .social-btn:hover {
+    border-color: var(--neon);
+    background: var(--social-hover-bg);
+  }
+
+  /* Icons are 16px inside the 36px button. The old global `img { width: 100% }`
+     made them fill the whole square. */
+  .social-btn img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+  }
+
+  .footer-col h4 {
+    margin-bottom: var(--sp-3);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--neon);
+  }
+
+  .footer-col li + li {
+    margin-top: 6px;
+  }
+
+  .footer-col a {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    transition: color 0.2s ease;
+  }
+
+  .footer-col a:hover {
+    color: var(--text-primary);
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--sp-2) var(--sp-4);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-bottom p {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-secondary);
+  }
+
+  .footer-bottom span {
+    color: var(--neon);
+  }
+
+  @media (min-width: 640px) {
+    .footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .footer-brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .footer-grid {
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: var(--sp-7);
+    }
+
+    .footer-brand {
+      grid-column: auto;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     16. ARTICLE PAGE ([slug].astro)
+
+     `.article-container` restores the 800px reading measure. The old file set
+     it on `main`, then a later block changed `main` to 1280px, so article text
+     ran the full width of the screen on desktop.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .article-header {
+    margin-bottom: var(--sp-5);
+  }
+
+  .article-title {
+    margin-block: var(--sp-3) var(--sp-2);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-3xl);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+  }
+
+  .article-dek {
+    margin-bottom: var(--sp-4);
+    font-size: clamp(1rem, 2vw, 1.125rem);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-3);
+    padding-block: var(--sp-3);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+
+  .article-meta > * {
+    white-space: nowrap;
+  }
+
+  .article-meta strong {
+    color: var(--text-primary);
+  }
+
+  /* The lead image keeps its own proportions: no fixed 460px height, no
+     `object-fit: contain` letterboxing, no max-height clipping captions. */
+  .article-hero-figure {
+    margin-block: var(--sp-4) var(--sp-5);
+  }
+
+  .article-hero-figure img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+
+  .image-caption {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-2xs);
+    font-style: italic;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  .article-body {
+    font-size: var(--fs-lg);
+    line-height: 1.75;
+    color: var(--text-primary);
+  }
+
+  .article-body p {
+    margin-bottom: var(--sp-4);
+  }
+
+  .article-body h2 {
+    margin-block: var(--sp-6) var(--sp-3);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+  }
+
+  .article-body h3 {
+    margin-block: var(--sp-5) var(--sp-2);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+    color: var(--neon);
+  }
+
+  .article-body strong {
+    color: var(--ink-strong);
+  }
+
+  .article-body a {
+    color: var(--neon);
+    border-bottom: 1px solid var(--neon-dim);
+  }
+
+  .article-body ul,
+  .article-body ol {
+    margin: 0 0 var(--sp-4) var(--sp-5);
+    list-style: disc;
+  }
+
+  .article-body ol {
+    list-style: decimal;
+  }
+
+  .article-body li {
+    margin-bottom: var(--sp-2);
+  }
+
+  .article-body blockquote {
+    margin-block: var(--sp-5);
+    padding: var(--sp-4);
+    border-left: 3px solid var(--neon);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    background: var(--bg2);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+
+  .article-body img {
+    width: 100%;
+    height: auto;
+    margin-block: var(--sp-5);
+    border-radius: var(--radius-md);
+  }
+
+  .article-body figure {
+    margin-block: var(--sp-5);
+  }
+
+  .article-body figcaption {
+    margin-top: var(--sp-2);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--fs-2xs);
+    color: var(--text-secondary);
+  }
+
+  .article-body .img-placeholder {
+    height: clamp(160px, 40vw, 340px);
+    font-size: var(--fs-xs);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     17. LIST PAGES (blog.astro, categories.astro, category/[category])
+
+     These pages share `.post-item` / `.post-content`. A post row is
+     `flex-wrap`: on a phone the thumbnail sits on its own line, from 640px it
+     becomes a 220px thumb + text row. Posts without an image simply use the
+     full width — no empty column (which is what a fixed grid would create).
+     ─────────────────────────────────────────────────────────────────────────── */
+  .page-title {
+    margin-bottom: var(--sp-5);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-2xl);
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    color: var(--ink-strong);
+  }
+
+  .date-group + .date-group {
+    margin-top: var(--sp-6);
+  }
+
+  .date-title {
+    padding-bottom: var(--sp-2);
+    margin-bottom: var(--sp-3);
+    border-bottom: 1px solid var(--border);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    letter-spacing: 0.04em;
+    color: var(--neon);
+  }
+
+  .posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+
+  .post-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-image-link {
+    flex: 0 0 100%;
+    max-width: 280px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--bg3);
+  }
+
+  .post-image-link img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s ease;
+  }
+
+  .post-image-link:hover img {
+    transform: scale(1.04);
+  }
+
+  .post-content {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  .post-content h3 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    color: var(--text-primary);
+  }
+
+  .post-item:hover .post-content h3 {
+    color: var(--neon);
+  }
+
+  .post-summary {
+    margin-top: var(--sp-1);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 640px) {
+    .post-image-link {
+      flex: 0 0 220px;
+    }
+  }
+
+  /* Badges used by blog.astro (class = bg-<category>). */
+  .badge-category {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 800;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .bg-series {
+    background: var(--tag-series);
+  }
+
+  .bg-anime {
+    background: var(--tag-anime);
+  }
+
+  .bg-movies {
+    background: var(--tag-movies);
+  }
+
+  .bg-tech {
+    background: var(--tag-tech);
+  }
+
+  .bg-theories {
+    background: var(--tag-theories);
+    color: #2a1010;
+  }
+
+  .bg-default {
+    background: var(--bg4);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     18. SEARCH PAGE
+     ─────────────────────────────────────────────────────────────────────────── */
+  .search-header h1 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-2xl);
+    color: var(--ink-strong);
+  }
+
+  .search-subtitle {
+    margin-top: var(--sp-1);
+    margin-bottom: var(--sp-5);
+    color: var(--text-muted);
+  }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+
+  /* Flex instead of a fixed grid: when a result has no image the text simply
+     takes the full width instead of leaving an empty 200px column. */
+  .search-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .search-card-image {
+    flex: 0 0 100%;
+    max-width: 280px;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--bg3);
+  }
+
+  .search-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .search-card-content {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  .search-card-content h2 {
+    margin-block: 2px var(--sp-1);
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 1.2rem;
+    line-height: 1.25;
+  }
+
+  .search-card-content h2 a {
+    color: var(--text-primary);
+  }
+
+  .search-card-content h2 a:hover {
+    color: var(--neon);
+  }
+
+  .search-card-date {
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+  }
+
+  .search-card-content p {
+    margin-top: var(--sp-1);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 640px) {
+    .search-card-image {
+      flex: 0 0 200px;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     19. PAGINATION
+     ─────────────────────────────────────────────────────────────────────────── */
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    margin-block: var(--sp-7);
+  }
+
+  .page-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .page-number,
+  .page-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    color: var(--text-primary);
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .page-number:hover,
+  .page-btn:hover {
+    background: var(--bg3);
+    color: var(--text-primary);
+  }
+
+  .page-number.active {
+    background: var(--neon);
+    border-color: var(--neon);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+
+  .page-ellipsis {
+    padding: 0 4px;
+    color: var(--text-muted);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     20. LEGAL PAGES (markdown, rendered inside .legal-container)
+     Body copy was 1.5rem (24px) in the old sheet — that is heading size, not
+     reading size. Lists had a 4rem left margin.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .legal-container {
+    color: var(--text-primary);
+    font-size: var(--fs-base);
+    line-height: 1.75;
+  }
+
+  .legal-container h1 {
+    margin-bottom: var(--sp-4);
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: var(--fs-2xl);
+    color: var(--ink-strong);
+  }
+
+  .legal-container h2 {
+    margin-block: var(--sp-6) var(--sp-2);
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+    color: var(--neon);
+  }
+
+  .legal-container h3 {
+    margin-block: var(--sp-4) var(--sp-2);
+    font-size: var(--fs-lg);
+    color: var(--ink-strong);
+  }
+
+  .legal-container p,
+  .legal-container ul,
+  .legal-container ol {
+    margin-bottom: var(--sp-4);
+  }
+
+  .legal-container ul,
+  .legal-container ol {
+    padding-left: var(--sp-5);
+    list-style: disc;
+  }
+
+  .legal-container ol {
+    list-style: decimal;
+  }
+
+  .legal-container li + li {
+    margin-top: var(--sp-1);
+  }
+
+  .legal-container a {
+    color: var(--neon);
+    border-bottom: 1px solid var(--neon-dim);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     21. COOKIE BANNER
+     Fixed to the bottom with the same gutter as the page. `display: none` by
+     default; Layout.astro shows it when there is no stored consent.
+     ─────────────────────────────────────────────────────────────────────────── */
+  .cookie-banner {
+    position: fixed;
+    inset: auto var(--gutter) var(--gutter);
+    z-index: var(--z-cookie);
+    display: none;
+    max-width: 720px;
+    margin-inline: auto;
+    padding: var(--sp-4);
+    background: var(--bg2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .cookie-content h3 {
+    margin-bottom: var(--sp-1);
+    font-size: 1.1rem;
+    color: var(--ink-strong);
+  }
+
+  .cookie-content p {
+    margin-bottom: var(--sp-3);
+    font-size: var(--fs-xs);
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+
+  .cookie-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2) var(--sp-3);
+  }
+
+  .cookie-link {
+    font-size: var(--fs-2xs);
+    color: var(--text-muted);
+    text-decoration: underline;
+  }
+
+  .cookie-link:hover {
+    color: var(--text-primary);
+  }
+
+  .cookie-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-2);
+  }
+
+  .cookie-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    transition: opacity 0.2s ease;
+  }
+
+  .cookie-btn:hover {
+    opacity: 0.9;
+  }
+
+  .btn-accept {
+    background: var(--neon);
+    color: var(--on-accent);
+  }
+
+  .btn-reject {
+    background: var(--bg3);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  /* Phones get full-width buttons stacked vertically (easy to hit); from
+     480px the banner becomes a single row. */
+  @media (min-width: 480px) {
+    .cookie-actions {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cookie-buttons {
+      display: flex;
+    }
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     22. UTILITIES
+     ─────────────────────────────────────────────────────────────────────────── */
+  .no-posts,
+  .no-results {
+    padding-block: var(--sp-4);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+
+  /* Legacy breaking-news bar (BreakingTicker.astro is not currently rendered).
+     Kept so the component still looks right if it is re-enabled. */
+  .breaking-bar {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--sp-2);
+    background: var(--neon);
   }
 
   .breaking-scroll {
     display: flex;
-    animation: ticker 30s linear infinite;
     white-space: nowrap;
-    padding-left: 120px;
+    padding-left: var(--sp-8);
+    animation: ticker 30s linear infinite;
   }
 
   .breaking-item {
+    padding-inline: var(--sp-5);
     font-family: "Barlow Condensed", sans-serif;
     font-weight: 600;
-    font-size: var(--extralarge);
-    color: var(--bg);
-    padding: 0 40px;
+    font-size: var(--fs-2xl);
+    color: var(--on-accent);
   }
 
   @keyframes ticker {
@@ -243,2151 +2551,21 @@
     }
   }
 
-  /* ==========================================
-  ANIMACIÓN TICKER ESTILO NOTICIERO (CONTINUO)
-  ========================================== */
-
-  /* .topbar-ticker: controls the div that contains the breaking news tickers. */
-  .topbar-ticker {
-    display: flex;
-    align-items: center;
-    width: max-content; /* Clave para calcular exactamente el 100% del contenido duplicado */
-    animation: ticker-slide 60s linear infinite; /* Ajusta la velocidad si lo deseas */
-  }
-
-  /* .topbar-ticker-wrapper: also controls a div that contains the breaking news tickers... */
-  .topbar-ticker-wrapper {
-    overflow: hidden;
-    white-space: nowrap;
-    width: 100%;
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  /* .topbar-ticker-wrapper:hover .topbar-ticker: controls the behavior of the animation when the user hovers over an item. */
-  .topbar-ticker-wrapper:hover .topbar-ticker {
-    animation-play-state: paused;
-  }
-
-  /* .ticker-group: groups items to make sure they loop perfectly. */
-  .ticker-group {
-    display: flex;
-    align-items: center;
-    gap: 2rem; /* Espaciado entre elementos */
-    padding-right: 2rem; /* IMPORTANTE: Mismo valor que el gap para mantener la cadencia */
-  }
-
-  /* .ticker-item: contains each news item that is shown, including the dot that appears with it. */
-  .ticker-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 2rem;
-    white-space: nowrap; /* Fuerza a que todo el título quede en 1 sola línea */
-  }
-
-  /* .ticker-item a: controls the color of the items that appear in the breaking news section. */
-  .ticker-item a {
-    color: var(--text-secondary);
-    font-size: var(--verysmall);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color 0.2s ease;
-  }
-
-  /* .ticker-item a:hover: controls how the link on the breaking news slider should display when hovering over it. */
-  .ticker-item a:hover {
-    color: var(--neon);
-  }
-
-  /* .ticker-dot: displays how the circle next to the link on the breaking news slider should display. */
-  .ticker-dot {
-    color: var(--neon);
-    font-size: var(--verysmall);
-  }
-
-  /* @keyframes ticker-slide: continuous sliding without visual jumps. It's kinda broken, because it only works fairly nicely
-  when you space them by 2rem... You cannot change the gap values without making it fubar. */
-  @keyframes ticker-slide {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(-50%);
-    }
-  }
-
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* NAV */
-
-  /* nav: self explanatory. The nav element contains all of the nav items. */
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--extrasmall);
-    align-items: center;
-  }
-
-  /* .nav-link: controls the style of nav links when unhovered. */
-  .nav-link {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 600;
-    font-size: var(--small);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    padding: 8px 14px;
-    border-radius: 4px;
-    color: var(--text-muted);
-    transition:
-      color 0.2s,
-      background 0.2s;
-    transition: font-size 0.2s;
-    position: relative;
-  }
-  /* .nav-link:hover: controls the style and behavior of nav links when hovered. */
-  .nav-link:hover {
-    color: var(--text-primary);
-    background: var(--bg3);
-    font-size: var(--medium);
-    transition: font-size 0.2s;
-  }
-
-  /* .nav-link.active: controls how the nav link should look like when the user is on the page. */
-  .nav-link.active {
-    color: var(--neon);
-  }
-
-  /* .nav-link.active::after: this is how we display the underline under the current page link. */
-  .nav-link.active::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 14px;
-    right: 14px;
-    height: 0.2rem;
-    background: var(--neon);
-    border-radius: 2px;
-  }
-
-  /* .nav-deals: controls how the deals item should display. */
-  .nav-deals {
-    background: var(--neon);
-    color: var(--bg);
-    font-weight: 700;
-  }
-
-  /* .nav-deals:hover: controls how the deals element should display when hovering over it. */
-  .nav-deals:hover {
-    background: var(--orange);
-    color: var(--bg);
-  }
-
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* LAYOUT */
-  /* .container: this class is used in multiple points. It is used to contain the news grids, deals widget and advertisement slot placement. */
-  .container {
-    width: 100%;
-    /* Ancho estándar para dashboards/noticias. Mejor usar la medida "vw" en la anchura para que se adapte a la ventana del usuario. */
-    max-width: 90vw;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-    box-sizing: border-box;
-  }
-
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* HERO */
-
-  /* .hero: contains the hero elements. Three news cards that show the latest news. */
-  .hero {
-    padding: 1vh 0 1vh;
-  }
-
-  /* .hero-grid: controls the grid elements. It creates two columns. The main hero element goes on the left. */
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 75% 25%;
-    grid-template-rows: auto auto;
-    /* La separacion entre las cards */
-    gap: 1%;
-  }
-
-  /* .hero-main: controls the main element of the hero. It spans across both rows of the grid, starting at grid row line 1 (the top)
-  and ending at grid row line 3 (the bottom of the second row). */
-/* 1. El contenedor del Hero se expande para ocupar las 2 filas del Grid */
-.hero-main {
-  grid-row: 1 / 3;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-/* 2. La caja del enlace ocupa el 100% de la altura disponible */
-.hero-main-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 480px; /* Garantiza una altura mínima uniforme */
-  overflow: hidden;
-}
-
-/* 3. La imagen física rellena y recorta los bordes automáticamente */
-.hero-main-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-
-  /* El efecto hover sobre la foto */
-  .hero-main:hover .hero-main-img img {
-    filter: brightness(1);
-    transform: scale(1.02);
-  }
-  /* .hero-main-content: controls the data that is shown under the main card. 
-  Things like the title, the author, the tag, the date, the read time, etc. */
-  .hero-main-content {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 32px;
-    background: linear-gradient(
-      to top,
-      rgba(0, 0, 0, 0.95) 0%,
-      transparent 100%
-    );
-  }
-
-  /* .hero-secondary: this class contains the secondary hero elements.  Unlike the main card, here you can control things such as 
-  the background color of the card.*/
-  .hero-secondary {
-    background: var(--bg2);
-    padding: 20px;
-    cursor: pointer;
-    transition: background 0.2s;
-    position: relative;
-    overflow: hidden;
-  }
-
-  /* .hero-secondary:hover: controls the behavior of the secondary hero elements when you hover over them. */
-  .hero-secondary:hover {
-    background: var(--bg3);
-  }
-
-  /* .hero-secondary-img: controls the images used in secondary hero elements. */
-  .hero-secondary-img {
-    width: 100%;
-    height: 160px;
-    object-fit: cover;
-    margin-bottom: 14px;
-    filter: brightness(0.7);
-  }
-  /* .hero-title: controls the title of the main hero element. Gives it a shadow to distinguish it from the image and has more 
-font-weight to emphasize the content.  */
-  .hero-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: var(--extralarge);
-    line-height: 1.05;
-    letter-spacing: -0.5px;
-    color: var(--white);
-    margin-bottom: 10px;
-    text-shadow: 0px 0px 5px #0a0a0f;
-  }
-
-  /* .hero-title:hover: this controls the hovering behavior for the main hero element's title. Secondary titles have their own class. */
-  .hero-title:hover {
-    color: var(--neon);
-  }
-
-  /* .hero-title:hover: this controls the metadata for the main hero element specifically. Things such as date, author, read time, etc. */
-  .hero-meta {
-    font-family: "JetBrains Mono", monospace;
-    font-size: var(--small);
-    color: var(--text-muted);
-    display: flex;
-    gap: 16px;
-    align-items: center;
-  }
-
-  /* .hero-meta .dot: controls the diamond shaped dot that separates the metadata for the main hero element.  */
-  .hero-meta .dot {
-    color: var(--neon);
-  }
-
-  /* .secondary-title: this controls the secondary hero elements' titles. The main element's title has its own class. */
-  .secondary-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: var(--medium);
-    line-height: 1.2;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-    transition: color 0.2s;
-  }
-
-  /* .hero-secondary:hover: controls the hovering behavior for secondary elements' titles.  */
-  .hero-secondary:hover .secondary-title {
-    color: var(--neon);
-  }
-
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* TAGS */
-
-  .tags-container {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    line-height: 1;
-  }
-
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: var(--small);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    padding: 3px 10px;
-    border-radius: 3px;
-    margin: 0;
-    line-height: 1;
-    box-sizing: border-box;
-  }
-
-  .hero-tags {
-    margin-top: 12px;
-  }
-
-  /* .tag-series: controls the background color for the series tag. */
-  .tag-series {
-    background: var(--tag-series);
-    color: #fff;
-  }
-
-  /* .tag-anime: controls the background color for the anime tag. */
-  .tag-anime {
-    background: var(--tag-anime);
-    color: #fff;
-  }
-
-  /* .tag-tech: controls the background color for the tech tag. */
-  .tag-tech {
-    background: var(--tag-tech);
-    color: #fff;
-  }
-
-  /* .tag-movies: controls the background color for the movies tag. */
-  .tag-movies {
-    background: var(--tag-movies);
-    color: #fff;
-  }
-
-  /* .tag-theories: controls the background color for the theories tag. */
-  .tag-theories {
-    background: var(--tag-theories);
-    color: #fff;
-  }
-
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-  /* --------------------------------------------------------------------------------------------------------------------------------- */
-
-  /* ── SECTION HEADER ── */
-  .section-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .section-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 22px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-  .section-line {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(to right, var(--neon), transparent);
-  }
-  .section-neon-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--neon);
-    box-shadow: var(--neon-glow-strong);
-    flex-shrink: 0;
-  }
-  .section-more {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--neon);
-    letter-spacing: 1px;
-    border: 1px solid var(--neon-dim);
-    padding: 4px 12px;
-    border-radius: 3px;
-    transition: background 0.2s;
-  }
-  .section-more:hover {
-    background: var(--bg3);
-  }
-
-  /* ── MAIN CONTENT GRID ── */
-  .content-layout {
-    display: grid;
-    grid-template-columns: 75% 25%;
-    gap: 1%;
-    padding-bottom: 48px;
-  }
-
-  /* ── ARTICLE CARDS ── */
-  .card-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    background: var(--bg2);
-  }
-  .card {
-    background: var(--bg2);
-    cursor: pointer;
-    transition: background 0.2s;
-    overflow: hidden;
-  }
-  .card:hover {
-    background: var(--bg3);
-  }
-
-  /* El enlace actua como contenedor de altura fija */
-  .card-img {
-    display: block;
-    width: 100%;
-    height: 160px;
-    overflow: hidden;
-    border-radius: 6px;
-    margin-top: 10px;
-    filter: brightness(0.75);
-    transition:
-      filter 0.3s,
-      transform 0.3s;
-  }
-
-  /* La imagen llena exactamente el contenedor y se recorta sin deformarse */
-  .card-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .card:hover .card-img {
-    filter: brightness(0.9);
-    transform: scale(1.03);
-  }
-  .card-body {
-    padding: 16px;
-  }
-  .card-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 17px;
-    line-height: 1.2;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-    transition: color 0.2s;
-  }
-  .card:hover .card-title {
-    color: var(--neon);
-  }
-  .card-excerpt {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.5;
-    margin-bottom: 12px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .card-meta {
-    font-family: "JetBrains Mono", monospace;
-    font-size: var(--small);
-    color: var(--text-secondary);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: auto;
-  }
-
-  /* ── LIST CARD (sidebar style) ── */
-  .list-card {
-    display: flex;
-    gap: 14px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .list-card:last-child {
-    border-bottom: none;
-  }
-  .list-card-img {
-    width: 90px;
-    height: 65px;
-    object-fit: cover;
-    flex-shrink: 0;
-    filter: brightness(0.75);
-    transition: filter 0.2s;
-  }
-  .list-card:hover .list-card-img {
-    filter: brightness(0.9);
-  }
-  .list-card-body {
-    flex: 1;
-  }
-  .list-card-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    line-height: 1.2;
-    color: var(--text-primary);
-    margin-bottom: 6px;
-    transition: color 0.2s;
-  }
-  .list-card:hover .list-card-title {
-    color: var(--neon);
-  }
-  .list-card-meta {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    color: var(--text-secondary);
-  }
-
-  /* ── SIDEBAR ── */
-  .sidebar {
-  }
-
-  .sidebar-widget {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-top: 2px solid var(--neon);
-    margin-bottom: 24px;
-    padding: 20px;
-  }
-  .widget-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 16px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--neon);
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .widget-title::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    background: var(--neon);
-    box-shadow: var(--neon-glow);
-    border-radius: 50%;
-  }
-
-  /* Trending widget */
-  .trending-item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-  }
-  .trending-item:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-  .trending-num {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 28px;
-    line-height: 1;
-    color: var(--border);
-    width: 32px;
-    flex-shrink: 0;
-    transition: color 0.2s;
-  }
-  .trending-item:hover .trending-num {
-    color: var(--neon);
-    text-shadow: var(--neon-glow);
-  }
-  .trending-text {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.3;
-    color: var(--text-muted);
-    transition: color 0.2s;
-  }
-  .trending-item:hover .trending-text {
-    color: var(--text-primary);
-  }
-
-  /* Telegram CTA */
-  .telegram-cta {
-    background: linear-gradient(135deg, #0a1a2e 0%, #0a0a1a 100%);
-    border: 1px solid var(--neon-dim);
-    padding: 24px;
-    text-align: center;
-    margin-bottom: 24px;
-  }
-
-  .telegram-icon {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%; /* Ensures it spans the container to center within */
-  }
-
-  .telegram-icon img {
-    width: 40%;
-    height: auto;
-    margin-bottom: 12px;
-  }
-
-  .telegram-cta h3 {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 20px;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-    letter-spacing: 0.5px;
-  }
-  .telegram-cta p {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-    line-height: 1.5;
-  }
-  .btn-telegram {
-    display: block;
-    background: var(--neon);
-    color: var(--bg);
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    padding: 12px;
-    border-radius: 4px;
-    transition:
-      background 0.2s,
-      box-shadow 0.2s;
-  }
-
-  .btn-telegram:hover {
-    background: #33bbff;
-    box-shadow: var(--neon-glow-strong);
-  }
-
-  /* Deal card */
-  .deal-card {
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    padding: 14px;
-    margin-bottom: 12px;
-    cursor: pointer;
-    transition: border-color 0.2s;
-    display: flex;
-    gap: 14px;
-    align-items: center;
-  }
-  .deal-card:hover {
-    border-color: var(--orange);
-  }
-  .deal-img-wrap {
-    width: 70px;
-    height: 70px;
-    flex-shrink: 0;
-    background: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-    font-size: 28px;
-  }
-  .deal-info {
-    flex: 1;
-  }
-  .deal-name {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-  }
-  .deal-price-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .deal-price {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--orange);
-  }
-  .deal-orig {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-decoration: line-through;
-  }
-  .deal-badge {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 11px;
-    background: var(--red);
-    color: #fff;
-    padding: 2px 8px;
-    border-radius: 3px;
-    margin-left: auto;
-  }
-
-  /* YouTube embed area */
-  .yt-widget {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-top: 2px solid var(--red);
-    margin-bottom: 24px;
-    overflow: hidden;
-  }
-
-  .yt-header {
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-  }
-  .yt-icon {
-    color: var(--red);
-    font-size: 18px;
-  }
-  .yt-header-text {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--text-primary);
-  }
-  .yt-thumb {
-    position: relative;
-    cursor: pointer;
-    display: block;
-  }
-
-  .yt-thumb img {
-    width: 100%;
-    height: fit-content;
-    object-fit: cover;
-    filter: brightness(0.7);
-    transition: filter 0.2s;
-  }
-  .yt-thumb:hover img {
-    filter: brightness(0.9);
-  }
-
-  .yt-play {
-    /* - 'top/left: 50%' ubica la esquina izquierda (0,0) del botón en el centro. 
-   - 'translate(-50%, -50%)' lo mueve la mitad de su propio tamaño hacia arriba 
-   y a la izquierda para que el CENTRO del botón quede perfectamente alineado. */
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    /* El index posiciona a este elemento por encima del thumbnail */
-    z-index: 10;
-    width: 48px;
-    height: 48px;
-    background: var(--red);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    color: #fff;
-    box-shadow: 0 0 20px rgba(255, 51, 85, 0.6);
-    transition: transform 0.2s ease-out;
-  }
-
-  .yt-thumb:hover .yt-play {
-    transform: translate(-50%, -50%) scale(1.2);
-  }
-
-  .yt-info {
-    padding: 12px 16px;
-  }
-  .yt-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-  }
-  .yt-channel {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    color: var(--text-muted);
-  }
-
-  /* ── CATEGORY SECTIONS ── */
-  .cat-section {
-    margin-bottom: 48px;
-  }
-
-  .horizontal-scroll {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 2px;
-    background: var(--border);
-  }
-
-  /* ── DEALS STRIP ── */
-  .deals-strip {
-    background: linear-gradient(135deg, #0a1000 0%, #0a0a0f 100%);
-    border-top: 2px solid var(--orange);
-    border-bottom: 1px solid var(--border);
-    padding: 32px 0;
-    margin-bottom: 0;
-  }
-  .deals-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-  .deals-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 26px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--orange);
-  }
-  .deals-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-  .deal-full-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    padding: 20px;
-    cursor: pointer;
-    transition:
-      border-color 0.2s,
-      transform 0.2s;
-    position: relative;
-  }
-  .deal-full-card:hover {
-    border-color: var(--orange);
-    transform: translateY(-2px);
-  }
-  .deal-full-emoji {
-    font-size: 32px;
-    margin-bottom: 12px;
-  }
-  .deal-full-name {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 17px;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-    line-height: 1.2;
-  }
-  .deal-full-price {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--orange);
-    margin-bottom: 4px;
-  }
-  .deal-full-orig {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-decoration: line-through;
-    margin-bottom: 14px;
-  }
-  .deal-full-btn {
-    display: block;
-    background: var(--orange);
-    color: #fff;
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    padding: 10px;
-    text-align: center;
-    border-radius: 3px;
-    transition: background 0.2s;
-  }
-  .deal-full-btn:hover {
-    background: #ffaa33;
-  }
-  .deal-full-badge {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: var(--red);
-    color: #fff;
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    padding: 3px 10px;
-    border-radius: 3px;
-  }
-
-  /* ── FAKE IMAGE PLACEHOLDERS ── */
-  .img-placeholder {
-    background: var(--bg3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    font-size: 28px;
-    font-family: "Barlow Condensed", sans-serif;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-
-  /* ── AD SLOT ── */
-  .ad-slot {
-    background: var(--bg3);
-    border: 1px dashed var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 90px;
-    margin: 24px 0;
-  }
-
-  .ad-slot span {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    color: var(--text-secondary);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 1024px) {
-    .hero-grid {
-      grid-template-columns: 1fr;
-    }
-    .hero-main {
-      grid-row: auto;
-    }
-    .content-layout {
-      grid-template-columns: 1fr;
-    }
-    .card-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .horizontal-scroll {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .deals-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .footer-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  @media (max-width: 640px) {
-    .topbar-ticker {
-      display: none;
-    }
-    .card-grid {
-      grid-template-columns: 1fr;
-    }
-    .horizontal-scroll {
-      grid-template-columns: 1fr;
-    }
-    .deals-grid {
-      grid-template-columns: 1fr;
-    }
-    .footer-grid {
-      grid-template-columns: 1fr;
-    }
-    .hero-title {
-      font-size: 26px;
-    }
-  }
-
-  /* -- HEADER -- */
-  .topbar {
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-    padding: 6px 0;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-  .topbar-inner {
-    max-width: 1280px;
-    margin: 0 auto;
-    /* padding: 0 24px; */
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .topbar-ticker {
-    display: flex;
-    gap: 24px;
-  }
-
-  .topbar-right {
-    display: flex;
-    gap: 16px;
-    padding: 0rem 0rem 0rem 1rem;
-  }
-
-  .topbar-right a:hover {
-    color: var(--neon);
-  }
-
-  /* ── HEADER ── */
-  header {
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    backdrop-filter: blur(12px);
-  }
-
-  .header-inner {
-    max-width: 1280px;
-    margin: 0 auto;
-    /* padding: 1rem; */
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  /* -- FOOTER -- */
-  footer {
-    background: var(--bg2);
-    border-top: 1px solid var(--border);
-    padding: 48px 0 24px;
-  }
-  .footer-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
-    gap: 40px;
-    margin-bottom: 40px;
-  }
-  .footer-brand .logo {
-    margin-bottom: 12px;
-  }
-  .footer-brand p {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-bottom: 16px;
-  }
-  .footer-socials {
-    display: flex;
-    gap: 10px;
-  }
-  .social-btn {
-    width: 36px;
-    height: 36px;
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    transition:
-      border-color 0.2s,
-      background 0.2s;
-    cursor: pointer;
-  }
-  .social-btn:hover {
-    border-color: var(--neon);
-    background: var(--neon);
-  }
-
-  .footer-col h4 {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--neon);
-    margin-bottom: 16px;
-  }
-  .footer-col ul {
-    list-style: none;
-  }
-
-  .footer-col a {
-    font-size: 1.2rem;
-    color: var(--text-muted);
-    /* padding: 5px 0; */
-    cursor: pointer;
-    transition: color 0.2s;
-  }
-
-  .footer-col a:hover {
-    color: var(--text-primary);
-  }
-
-  .footer-bottom {
-    border-top: 1px solid var(--border);
-    padding-top: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .footer-bottom p {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
-  .footer-bottom span {
-    color: var(--neon);
-  }
-
-  /* -- ARTICLES -- */
-
-  .article-layout {
-    display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 32px;
-    padding: 32px 0 48px;
-  }
-
-  .breadcrumb {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-secondary);
-    padding-top: 20px;
-    margin-bottom: 4px;
-  }
-  .breadcrumb a:hover {
-    color: var(--neon);
-  }
-  .breadcrumb .sep {
-    margin: 0 6px;
-    color: var(--text-secondary);
-  }
-
-  .article-header {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
-  .article-title {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 40px;
-    line-height: 1.05;
-    letter-spacing: -0.5px;
-    color: #fff;
-    margin: 10px 0 16px;
-  }
-  .article-dek {
-    font-size: 17px;
-    color: var(--text-muted);
-    line-height: 1.5;
-    margin-bottom: 18px;
-  }
-  .article-meta {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 0;
-  }
-  .article-meta .dot {
-    color: var(--neon);
-  }
-  .article-meta strong {
-    color: var(--text-primary);
-  }
-
-  .article-hero-img {
-    height: 460px;
-    margin-bottom: 8px;
-    font-size: 14px;
-    letter-spacing: 3px;
-    color: #1e2e3e;
-  }
-  .article-hero-caption {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-secondary);
-    margin-bottom: 32px;
-  }
-
-  /* Article body typography */
-  .article-body {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
-  .article-body p {
-    font-size: 17px;
-    color: var(--text-primary);
-    line-height: 1.75;
-    margin-bottom: 22px;
-  }
-
-  .article-body h2 {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 900;
-    font-size: 28px;
-    letter-spacing: -0.3px;
-    color: #fff;
-    margin: 40px 0 18px;
-  }
-  .article-body h3 {
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
-    font-size: 21px;
-    color: var(--neon);
-    margin: 32px 0 14px;
-  }
-  .article-body strong {
-    color: #fff;
-  }
-  .article-body a {
-    color: var(--neon);
-    border-bottom: 1px solid var(--neon-dim);
-  }
-  .article-body ul,
-  .article-body ol {
-    margin: 0 0 22px 22px;
-    color: var(--text-primary);
-    font-size: 17px;
-    line-height: 1.75;
-  }
-  .article-body li {
-    margin-bottom: 8px;
-  }
-  .article-body blockquote {
-    border-left: 3px solid var(--neon);
-    background: var(--bg2);
-    padding: 18px 24px;
-    margin: 0 0 28px;
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 600;
-    font-size: 20px;
-    line-height: 1.4;
-    color: var(--text-primary);
-  }
-  .article-body figure {
-    margin: 32px 0;
-  }
-  .article-body figure .img-placeholder {
-    height: 340px;
-    font-size: 12px;
-  }
-  .article-body figcaption {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-secondary);
-    margin-top: 8px;
-  }
-
-  /* ==========================================
-   ESTILOS DE LECTURA DEL ARTÍCULO ([...slug].astro)
-   ========================================== */
-
-  main {
-    max-width: 800px; /* Ancho idóneo para lectura cómoda */
-    margin: 2.5rem auto;
-    padding: 0 1.5rem;
-  }
-
-  /* ENCABEZADO DEL POST */
-  .article-header {
-    margin-bottom: 2.5rem;
-    text-align: left;
-  }
-
-  /* Ya existe esta clase. Deberia borrarse esto. */
-  /* .tag-series {
-  display: inline-block;
-  background-color: rgba(0, 210, 255, 0.15);
-  color: #00d2ff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 0.35rem 0.8rem;
-  border-radius: 6px;
-  letter-spacing: 0.05em;
-  margin-bottom: 1rem;
-} */
-
-  .article-title {
-    font-size: 2.5rem;
-    font-weight: 800;
-    line-height: 1.25;
-    color: #ffffff;
-    margin: 0 0 1rem 0;
-  }
-
-  .article-dek {
-    font-size: 1.2rem;
-    color: #9ca3af;
-    line-height: 1.5;
-    margin-bottom: 1.5rem;
-    font-weight: 4rem;
-  }
-
-  .article-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.9rem;
-    color: #6b7280;
-    border-top: 1px solid #1f2937;
-    border-bottom: 1px solid #1f2937;
-    padding: 0.8rem 0;
-  }
-
-  .article-meta strong {
-    color: #d1d5db;
-  }
-
-  .article-meta .dot {
-    font-size: 0.5rem;
-    color: #00d2ff;
-  }
-
-  /* CUERPO DEL POST (Renderizado por PortableText) */
-  .article-body {
-    color: #e5e7eb;
-    font-size: 1.1rem;
-    line-height: 1.8;
-  }
-
-  .article-body p {
-    margin-bottom: 1.5rem;
-  }
-
-  .article-body h2 {
-    font-size: 1.75rem;
-    color: #ffffff;
-    margin: 2.5rem 0 1rem 0;
-    font-weight: 700;
-  }
-
-  .article-body h3 {
-    font-size: 1.4rem;
-    color: #ffffff;
-    margin: 2rem 0 0.8rem 0;
-  }
-
-  .article-body blockquote {
-    border-left: 4px solid #00d2ff;
-    background: #0d1117;
-    padding: 1rem 1.5rem;
-    margin: 2rem 0;
-    font-style: italic;
-    color: #d1d5db;
-    border-radius: 0 8px 8px 0;
-  }
-
-  .article-body ul,
-  .article-body ol {
-    margin-bottom: 1.5rem;
-    padding-left: 1.5rem;
-  }
-
-  .article-body li {
-    margin-bottom: 0.5rem;
-  }
-
-  .article-body img {
-    width: 100%;
-    height: auto;
-    border-radius: 12px;
-    margin: 2rem 0;
-  }
-
-  /* ==========================================
-   ANCHO MÁXIMO GLOBAL DE LA WEB
-   ========================================== */
-
-  /* 1. El contenedor principal que envuelve las secciones */
-  /* NOTA: se ha eliminado a .hero de aqui para que el ancho se alinee perfectamente en cada seccion del cuerpo. */
-  main,
-  .main-container,
-  .latest-news-section {
-    width: 100%;
-    max-width: 1280px; /* Ancho estándar para dashboards/noticias */
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-    box-sizing: border-box;
-  }
-
-  /* 2. Corrección para la sección LATEST NEWS (Grilla de 3 columnas) */
-  .latest-news-grid {
-    display: grid;
-    grid-template-columns: repeat(
-      3,
-      minmax(0, 1fr)
-    ); /* Evita que el texto aplaste las columnas */
-    gap: 1.5rem;
-    width: 100%;
-  }
-
-  /* 3. Ajuste para que las tarjetas de las noticias se expandan */
-  .news-card {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .news-card h3 {
-    word-break: break-word; /* Evita desbordamientos raros de texto */
-    line-height: 1.3;
-  }
-
-  /* Estilos para la imagen principal de la noticia */
-  .article-hero-image {
-    width: 100%;
-    max-width: 850px; /* Limita el ancho del contenedor del post para que no ocupe toda la pantalla horizontal */
-    margin: 1.5rem auto 2.5rem auto; /* Centrado */
-    border-radius: 8px;
-    overflow: hidden;
-    aspect-ratio: 16 / 9; /* Mantiene la relación de aspecto exacta de la imagen original */
-  }
-
-  .article-hero-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .article-hero-figure {
-    margin: 1.5rem auto 2rem auto;
-    width: 100%;
-    max-width: 700px;
-    aspect-ratio: 16 / 9;
-  }
-
-  .article-hero-figure img {
-    width: 100%;
-    height: auto; /* Permite que la altura cambie según la proporción real */
-    max-height: 400px;
-    object-fit: contain; /* IMPORTANTE: Muestra la imagen completa sin recortar texto */
-    border-radius: 8px;
-    display: block;
-  }
-
-  /* Estilo para los créditos de la imagen */
-  .image-caption {
-    font-size: 1.5rem;
-    color: #8a8f9d;
-    margin-top: 0.5rem;
-    text-align: center;
-    font-style: italic;
-  }
-
-  .post-item {
-    display: flex;
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
-    align-items: flex-start;
-  }
-
-  .post-image-link {
-    flex-shrink: 0;
-    width: 220px; /* Ancho fijo para la miniatura */
-    aspect-ratio: 16 / 9;
-    border-radius: 8px;
-    overflow: hidden;
-    display: block;
-  }
-
-  .post-image-link img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.2s ease;
-  }
-
-  .post-image-link:hover img {
-    transform: scale(1.05);
-  }
-
-  .post-content {
-    flex-grow: 1;
-  }
-
-  /* Ajuste responsive para móviles */
-  @media (max-width: 600px) {
-    .post-item {
-      flex-direction: column;
-    }
-    .post-image-link {
-      width: 100%;
-    }
-  }
-
-  /* Página de resultados */
-  .search-container {
-    max-width: 900px;
-    margin: 2rem auto;
-    padding: 0 1.5rem;
-    min-height: 60vh;
-  }
-
-  .search-header h1 {
-    font-size: 2rem;
-    color: #fff;
-  }
-
-  .search-subtitle {
-    color: #8a8f9d;
-    margin-top: 0.5rem;
-    margin-bottom: 2rem;
-  }
-
-  .results-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .search-card {
-    display: flex;
-    gap: 1.5rem;
-    background: var(--bg2, #12151e);
-    padding: 1rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .search-card-image {
-    width: 200px;
-    aspect-ratio: 16 / 9;
-    flex-shrink: 0;
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  .search-card-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .search-card-content h2 {
-    font-size: 1.2rem;
-    margin: 0.3rem 0;
-  }
-
-  .search-card-content h2 a {
-    color: #fff;
-    text-decoration: none;
-  }
-
-  .search-card-content h2 a:hover {
-    color: #00d2ff;
-  }
-
-  .search-card-date {
-    font-size: 0.8rem;
-    color: #8a8f9d;
-  }
-
-  .search-card-content p {
-    font-size: 0.9rem;
-    color: #a0a6b8;
-    margin-top: 0.5rem;
-  }
-
-  @media (max-width: 600px) {
-    .search-card {
-      flex-direction: column;
-    }
-    .search-card-image {
-      width: 100%;
-    }
-  }
-  /* 1. Tarjeta con altura rígida o distribución uniforme */
-  .card,
-  .category-card,
-  .news-card {
-    background-color: #080b11 !important;
-    padding: 20px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important; /* Llena la celda */
-    box-sizing: border-box !important;
-  }
-
-  /* 2. Cortar TÍTULOS a máximo 2 o 3 líneas con puntos suspensivos */
-  .card h3,
-  .card-title,
-  .category-card h3,
-  .category-card .card-title {
-    font-size: 1.05rem !important;
-    line-height: 1.25 !important;
-    font-weight: 700 !important;
-    color: #ffffff !important;
-    margin: 8px 0 !important;
-
-    /* ESTO ES LO QUE CORTA EL TEXTO LARGO DE JENNA ORTEGA */
-    display: -webkit-box !important;
-    -webkit-line-clamp: 2 !important; /* Fuerza máximo 2 líneas (cámbialo a 3 si prefieres) */
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
-  /* 3. Cortar el EXTRACTO (Prueba de post en sanity) si existe */
-  .card-excerpt,
-  .card p {
-    font-size: 0.85rem !important;
-    color: #8b949e !important;
-    margin-bottom: 8px !important;
-
-    display: -webkit-box !important;
-    -webkit-line-clamp: 1 !important; /* Máximo 1 línea de extracto */
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-  }
-
-  /* 4. Empujar la FECHA / MINUTOS siempre al fondo de la tarjeta */
-  .card-date,
-  .card-footer,
-  .card-meta {
-    margin-top: auto !important; /* Alinea la fecha abajo del todo en TODAS las tarjetas */
-    padding-top: 10px !important;
-  }
-
-  /* --- Estilos para la Paginación --- */
-  .pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin: 40px 0;
-  }
-
-  .page-numbers {
-    display: flex;
-    gap: 6px;
-  }
-
-  .page-number,
-  .page-btn {
-    padding: 8px 14px;
-    background: #1a1a1a;
-    color: #fff;
-    border-radius: 4px;
-    text-decoration: none;
-    font-weight: bold;
-    border: 1px solid #333;
-    transition: background 0.2s ease;
-  }
-
-  .page-number:hover,
-  .page-btn:hover {
-    background: #333;
-  }
-
-  .page-number.active {
-    background: #00d2ff;
-    color: #000;
-    border-color: #00d2ff;
-  }
-
-  /* Añadir/Asegurar la capa superior del Header */
-  header,
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 9999;
-    background: var(
-      --bg,
-      #0b0d14
-    ); /* Evita que el fondo sea transparente al hacer scroll */
-  }
-
-  /* Página de resultados (Actualizado) */
-  .search-container {
-    max-width: 900px;
-    margin: 0 auto 2rem auto;
-    padding: 2rem 1.5rem 0 1.5rem;
-    min-height: 60vh;
-    position: relative;
-    z-index: 1;
-  }
-
-  /* Banner cookies */
-
-  .cookie-banner {
-    position: fixed;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
-    background: #12151e;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 1.2rem;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-    z-index: 999999;
-    display: none;
-    font-family: "Inter", sans-serif;
-  }
-
-  .cookie-content h3 {
-    margin: 0 0 0.4rem 0;
-    color: #fff;
-    font-size: var(--medium);
-    font-weight: 600;
-  }
-
-  .cookie-content p {
-    font-size: var(--small);
-    color: var(--text-primary);
-    margin: 0 0 1rem 0;
-    line-height: 1.45;
-  }
-
-  .cookie-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .cookie-link {
-    color: #8a8f9d;
-    font-size: var(--extrasmall);
-    text-decoration: underline;
-    transition: color 0.2s;
-  }
-
-  .cookie-link:hover {
-    color: #fff;
-  }
-
-  .cookie-buttons {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .cookie-btn {
-    padding: 0.45rem 0.9rem;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-    font-size: var(--extrasmall);
-    border: none;
-    transition: opacity 0.2s;
-  }
-
-  .cookie-btn:hover {
-    opacity: 0.9;
-  }
-
-  .btn-accept {
-    background: #00d2ff;
-    color: #000;
-  }
-
-  .btn-reject {
-    background: rgba(255, 255, 255, 0.08);
-    color: #e4e4e7;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-  }
-
-  @media (max-width: 480px) {
-    .cookie-actions {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .cookie-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  /* Estilos Pagina Politica de Cookies */
-
-  #cookie-policy {
-    font-size: 3rem;
-  }
-
-  .legal-container {
-    max-width: 800px;
-    margin: 40px auto;
-    padding: 0 20px;
-    color: #e0e0e0;
-    line-height: 1.7;
-    font-size: 1.5rem;
-  }
-
-  .legal-container h1 {
-    font-size: var(--large);
-    color: #fff;
-    margin-bottom: 20px;
-  }
-
-  .legal-container h2 {
-    font-size: var(--medium);
-    color: var(--neon);
-    margin-top: 30px;
-    margin-bottom: 10px;
-  }
-
-  .legal-container li {
-    margin-left: 4rem;
-  }
-
-  .legal-container a {
-    color: var(--neon);
-  }
-
-  /* Paginación estilo compacto */
-  .pagination {
-    display: flex;
-    justify-content: center;
-    margin: 2.5rem 0;
-  }
-
-  .pagination-container {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .page-number,
-  .page-arrow,
-  .page-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    height: 36px;
-    padding: 0 6px;
-    border-radius: 4px;
-    text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    transition: all 0.2s ease;
-  }
-
-  .page-number:hover,
-  .page-arrow:hover,
-  .page-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-  }
-
-  .page-number.active {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    font-weight: 700;
-  }
-
-  .page-arrow,
-  .page-btn {
-    font-size: 0.95rem;
-    line-height: 1;
-    padding: 0 12px;
-  }
-
-  .page-ellipsis {
-    color: #71717a;
-    padding: 0 4px;
-    font-weight: bold;
-  }
-
-  .youtube-icon {
-    width: 24px !important;
-    height: 24px !important;
-    object-fit: contain;
-  }
-
-  /* Aseguramos que la cabecera alinee bien el icono y el texto */
-  .yt-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  /* Aseguramos que la imagen del vídeo no desborde el contenedor */
-  .yt-thumb {
-    position: relative;
-    display: block;
-    width: 100%;
-    overflow: hidden;
-  }
-
-  .yt-thumb img {
-    width: 100%;
-    height: auto;
-    display: block;
-    object-fit: cover;
-  }
-
-  /* Hace que las tarjetas se estiren por igual y usen Flexbox vertical */
-  .card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  /* El cuerpo ocupa todo el espacio disponible */
-  .card-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
-  /* Empuja la fecha y tiempo de lectura al final de la tarjeta */
-  .card-meta {
-    margin-top: auto;
-  }
-  /* ===================================================
-   ALIGNMENT & CARD CONSISTENCY (DESKTOP & MOBILE)
-   =================================================== */
-
-  /* Uniformidad en contenedores de etiquetas */
-  .tags-container {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-  }
-
-  /* Base unificada para todos los tags */
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 24px;
-    padding: 0 10px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    line-height: 1;
-    border-radius: 4px;
-    box-sizing: border-box;
-    vertical-align: middle;
-    margin: 0 !important;
-    position: relative;
-    top: 0;
-  }
-
-  /* Colores por tag */
-  .tag-series {
-    background-color: #006699;
-    color: #ffffff;
-  }
-
-  .tag-anime {
-    background-color: #8800aa;
-    color: #ffffff;
-  }
-
-  /* Tarjetas y alturas simétricas */
-  .card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
-    align-items: stretch;
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  .card-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
-  .card-excerpt {
-    flex: 1;
-    margin-bottom: 12px;
-  }
-
-  .card-meta {
-    margin-top: auto;
-  }
-
-  /* ===================================================
-   MOBILE RESPONSIVE (PANTALLAS <= 768PX)
-   =================================================== */
-
-  @media (max-width: 768px) {
-    /* Prevenir desbordamientos del body */
-    html,
-    body,
-    main {
-      overflow-x: hidden;
-      width: 100%;
+  /* ───────────────────────────────────────────────────────────────────────────
+     23. REDUCED MOTION
+     Respect the OS setting: stop the marquees and the hover transitions.
+     ─────────────────────────────────────────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
     }
 
-    .container {
-      padding-left: 16px;
-      padding-right: 16px;
-      box-sizing: border-box;
-    }
-
-    /* Layout principal en 1 sola columna */
-    .content-layout {
-      display: flex;
-      flex-direction: column;
-      gap: 30px;
-    }
-
-    /* Hero grid en 1 sola columna */
-    .hero-grid {
-      grid-template-columns: 1fr;
-    }
-
-    /* Latest news en 1 columna */
-    .card-grid {
-      grid-template-columns: 1fr;
-    }
-
-    /* Menú de navegación con scroll horizontal limpio */
-    nav,
-    .nav-links,
-    .menu-categories {
-      display: flex;
-      white-space: nowrap;
-      overflow-x: auto;
-      max-width: 100%;
-      padding-bottom: 5px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* Carrusel de Series y Anime ajustado */
-    .horizontal-scroll {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      gap: 16px;
-      padding-bottom: 10px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .horizontal-scroll .card {
-      flex: 0 0 260px;
-      min-width: 260px;
-      scroll-snap-align: start;
-    }
-
-    .card-img,
-    .card-img img {
-      width: 100%;
-      height: 160px;
-      object-fit: contain;
-      overflow: hidden;
-    }
-
-    /* Buscador al 100% de ancho */
-    .search-input,
-    [type="search"],
-    .search-bar {
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    /* Footer apilado verticalmente */
-    footer .footer-container,
-    footer .footer-grid,
-    .footer-content {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    .footer-column,
-    .footer-section {
-      width: 100%;
-    }
-
-    .footer-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      text-align: center;
-    }
-
-    .hero-title {
-      font-size: 1.5rem;
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
     }
   }
-
-   /* Estilos de los badges para las categorías */
-    .badge-category {
-      display: inline-block;
-      padding: 0.25rem 0.5rem;
-      font-size: 0.75rem;
-      font-weight: 800;
-      font-family: "Barlow Condensed", sans-serif;
-      text-transform: uppercase;
-      border-radius: 4px;
-      color: #ffffff;
-      letter-spacing: 0.05em;
-    }
-
-    /* Colores según categoría */
-    .bg-series { background-color: var(--tag-series, #005c8a); }
-    .bg-anime { background-color: var(--tag-anime, #7a0092); }
-    .bg-movies { background-color: var(--tag-movies, #946000); }
-    .bg-tech { background-color: var(--tag-tech, #008d47); }
-    .bg-theories { background-color: var(--tag-theories, #ff978f); }
-    .bg-default { background-color: #4b5563; }
 </style>

@@ -76,13 +76,16 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
   <Header />
 
 
-  <main style="max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem;">
+  {/* El ancho y los márgenes los pone .container; el espaciado vertical,
+      .page-main. Antes eran estilos inline que se sumaban al padding global
+      de <main> y dejaban la página con doble margen lateral. */}
+  <main class="container page-main">
     {/* Encabezado Principal */}
     <div style="margin-bottom: 2rem;">
       <h1
-        style="color: #fff; font-size: 2rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;"
+        style="color: var(--ink-strong); font-size: 2rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;"
       >
-        <span style="color: #00d2ff;">•</span> ALL NEWS
+        <span style="color: var(--neon);">•</span> ALL NEWS
       </h1>
     </div>
 
@@ -92,7 +95,7 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
         groupedPostsByDay.map(({ formattedDayTitle, posts }) => (
           <section style="margin-bottom: 3.5rem;">
             {/* Título de la fecha en color azul */}
-            <h2 style="color: #00d2ff; font-size: 1.25rem; font-weight: 700; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">
+            <h2 style="color: var(--neon); font-size: 1.25rem; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 1.5rem;">
               {formattedDayTitle}
             </h2>
 
@@ -112,32 +115,37 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
                       </div>
                     )}
 
-                    {/* Contenedor del Badge con márgenes inline forzados */}
-                    {post.categories && post.categories[0] && (
-                      <div style="margin-top: 14px; margin-bottom: 10px; display: block;">
-                        <span class={`badge-category bg-${category}`}>
-                          {post.categories[0]}
-                        </span>
+                    {/* .card-body es el que aporta el padding interior y el
+                        flex column que empuja la fecha al fondo. Sin él, el
+                        texto queda pegado al borde de la tarjeta. */}
+                    <div class="card-body">
+                      {/* Badge de categoría: el espaciado lo pone .card-body */}
+                      {post.categories && post.categories[0] && (
+                        <div>
+                          <span class={`badge-category bg-${category}`}>
+                            {post.categories[0]}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Título */}
+                      <h3 class="card-title">
+                        <a
+                          href={`/${post.slug}`}
+                          style="color: inherit; text-decoration: none;"
+                        >
+                          {post.title}
+                        </a>
+                      </h3>
+
+                      {/* Resumen */}
+                      {post.summary && <p class="card-excerpt">{post.summary}</p>}
+
+                      {/* Pie de la tarjeta */}
+                      <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); padding-top: 10px;">
+                        <span>{formatOrdinalDate(post.date)}</span>
+                        <span>{post.readTime || "3 min"} read</span>
                       </div>
-                    )}
-
-                    {/* Título */}
-                    <h3 class="card-title">
-                      <a
-                        href={`/${post.slug}`}
-                        style="color: inherit; text-decoration: none;"
-                      >
-                        {post.title}
-                      </a>
-                    </h3>
-
-                    {/* Resumen */}
-                    {post.summary && <p class="card-excerpt">{post.summary}</p>}
-
-                    {/* Pie de la tarjeta */}
-                    <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 0.8rem; color: #8b949e; padding-top: 10px;">
-                      <span>{formatOrdinalDate(post.date)}</span>
-                      <span>{post.readTime || "3 min"} read</span>
                     </div>
                   </article>
                 );
@@ -146,7 +154,7 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
           </section>
         ))
       ) : (
-        <p style="color: #8b949e;">
+        <p style="color: var(--text-muted);">
           No news available for this page. Please check the previous pages or come back later for more updates.
         </p>
       )
@@ -160,7 +168,7 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
         currentPage > 1 ? (
           <a
             href={`?page=${currentPage - 1}`}
-            style="color: #00d2ff; text-decoration: none; font-weight: 600; font-size: 0.95rem;"
+            style="color: var(--neon); text-decoration: none; font-weight: 600; font-size: 0.95rem;"
           >
             ← Latest news
           </a>
@@ -169,7 +177,7 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
         )
       }
 
-      <span style="color: #8b949e; font-size: 0.9rem;">
+      <span style="color: var(--text-muted); font-size: 0.9rem;">
         Page {currentPage} of {totalPages}
       </span>
 
@@ -177,7 +185,7 @@ const groupedPostsByDay = (currentDays as string[]).map((day) => {
         currentPage < totalPages ? (
           <a
             href={`?page=${currentPage + 1}`}
-            style="color: #00d2ff; text-decoration: none; font-weight: 600; font-size: 0.95rem;"
+            style="color: var(--neon); text-decoration: none; font-weight: 600; font-size: 0.95rem;"
           >
             Older news →
           </a>

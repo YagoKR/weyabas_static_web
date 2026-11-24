@@ -64,12 +64,17 @@ const groupedPosts = seriesPosts.reduce((acc: Record<string, Post[]>, post) => {
                 <div class="posts-list">
                   {posts.map((post) => (
                     <article class="post-item">
-                      <a href={`/${post.slug}`}>
-                        <h3>{post.title}</h3>
-                      </a>
-                      {post.summary && (
-                        <p class="post-summary">{post.summary}</p>
-                      )}
+                      {/* .post-content agrupa título y resumen para que la fila
+                          (imagen + texto) funcione igual en esta página y en
+                          category/[category], donde sí hay miniatura. */}
+                      <div class="post-content">
+                        <a href={`/${post.slug}`}>
+                          <h3>{post.title}</h3>
+                        </a>
+                        {post.summary && (
+                          <p class="post-summary">{post.summary}</p>
+                        )}
+                      </div>
                     </article>
                   ))}
                 </div>
