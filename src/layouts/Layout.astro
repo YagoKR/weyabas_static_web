@@ -23,7 +23,7 @@ const description = "A site about movies, TV shows, etc.";
     <!-- Google AdSense Code -->
     <script
       async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5390884374174638"
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7943522538921599"
       crossorigin="anonymous"></script>
     <title>{title}</title>
     <meta name="generator" content={Astro.generator} />
@@ -40,7 +40,8 @@ const description = "A site about movies, TV shows, etc.";
       rel="stylesheet"
     />
 
-    {/*
+    {
+      /*
       Tema guardado, aplicado ANTES del primer pintado.
 
       Debe ser un script inline y vivir en el <head>: si esperásemos al script
@@ -48,7 +49,8 @@ const description = "A site about movies, TV shows, etc.";
       claro unos milisegundos después (FOUC).
 
       Sin atributo data-theme = oscuro, que es el diseño original.
-    */}
+    */
+    }
     <script is:inline>
       (() => {
         try {
