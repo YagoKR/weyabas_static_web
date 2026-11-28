@@ -15,6 +15,7 @@ import DealsWG from "./WidgetDeals.astro";
 import TelegramWG from "./WidgetTelegram.astro";
 import Trending from "./Trending.astro";
 import Deals from "./Deals.astro";
+import Ad from "../components/Ad.astro";
 
 /*
  * heroPosts: selecciona los tres artículos con más vistas (views desc) para colocar en el hero.
@@ -38,9 +39,12 @@ const heroPostIds = heroPosts.map((p: any) => p._id);
 /*
  * latestNews: selecciona los 6 artículos más recientes por fecha, excluyendo los que ya están en el hero.
  */
-const latestNews = await client.fetch(`
+const latestNews = await client.fetch(
+  `
   *[_type == "posts" && defined(slug.current) && !(_id in path("drafts.**")) && !(_id in $heroPostIds)] | order(date desc)[0..5]
-`, { heroPostIds });
+`,
+  { heroPostIds },
+);
 
 // Fetch latest 4 'series' posts (sin borradores)
 const seriesPosts = await client.fetch(`
@@ -81,7 +85,7 @@ const animePosts = await client.fetch(`
         <div class="hero-main">
           <a
             href={`/${mainPost?.slug?.current || mainPost?.slug}`}
-            class=" hero-main-img"
+            class="hero-main-img"
           >
             {
               mainPost?.image ? (
@@ -113,8 +117,10 @@ const animePosts = await client.fetch(`
               <h1 class="hero-title">{mainPost?.title}</h1>
             </a>
             <div class="hero-meta">
-              {/* El color lo pone .hero-meta strong (ver Style.astro): tinta oscura
-                  en móvil, blanco solo cuando el texto va sobre la foto. */}
+              {
+                /* El color lo pone .hero-meta strong (ver Style.astro): tinta oscura
+                  en móvil, blanco solo cuando el texto va sobre la foto. */
+              }
               <span>by <strong>{mainPost?.author}</strong></span>
               <span class="dot">◆</span>
               <span>{naturalDate(mainPost?.date)}</span>
@@ -148,7 +154,9 @@ const animePosts = await client.fetch(`
                     <span class={`tag tag-${c}`}>{c}</span>
                   ))
                 ) : (
-                  <span class={`tag tag-${secondaryPost1.categories || "news"}`}>
+                  <span
+                    class={`tag tag-${secondaryPost1.categories || "news"}`}
+                  >
                     {secondaryPost1.categories || "news"}
                   </span>
                 )}
@@ -190,7 +198,9 @@ const animePosts = await client.fetch(`
                     <span class={`tag tag-${c}`}>{c}</span>
                   ))
                 ) : (
-                  <span class={`tag tag-${secondaryPost2.categories || "news"}`}>
+                  <span
+                    class={`tag tag-${secondaryPost2.categories || "news"}`}
+                  >
                     {secondaryPost2.categories || "news"}
                   </span>
                 )}
@@ -214,7 +224,7 @@ const animePosts = await client.fetch(`
 
   <!-- AD SLOT TOP -->
   <div class="container">
-    <div class="ad-slot"><span>Advertisement</span></div>
+    <Ad slot="4612758225" format="auto" />
   </div>
 
   <!-- MAIN CONTENT LAYOUT -->
@@ -277,8 +287,8 @@ const animePosts = await client.fetch(`
         </div>
 
         <!-- AD SLOT MIDDLE -->
-        <div class="ad-slot">
-          <span>Advertisement</span>
+        <div class="container">
+          <Ad slot="7047349877" format="auto" />
         </div>
 
         <!-- SERIES SECTION -->
