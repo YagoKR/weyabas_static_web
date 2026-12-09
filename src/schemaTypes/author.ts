@@ -7,25 +7,25 @@ export default defineType({
     fields: [
         defineField({
             name: 'name',
-            title: 'Name',
+            title: 'Nombre',
             type: 'string',
-            validation: (Rule) => Rule.required().error('The author\'s name is required.'),
+            validation: (Rule) => Rule.required().error('El nombre del autor es obligatorio.'),
         }),
         defineField({
             name: 'image',
-            title: 'Photo / Avatar',
+            title: 'Foto / Avatar',
             type: 'image',
             options: {
                 hotspot: true, // Permite recortar/encuadrar la foto en Sanity Studio
             },
-            description: 'Optional.',
+            description: 'Opcional.',
         }),
         defineField({
             name: 'bio',
-            title: 'Biography',
+            title: 'Biografía',
             type: 'text',
             rows: 3,
-            description: 'Optional. Will appear in the posts of this author when filled.',
+            description: 'Opcional. Aparecerá en los posts de este autor cuando se complete.',
         }),
     ],
 });
