@@ -23,7 +23,7 @@ const seriesPosts = await client.fetch<Post[]>(
     "slug": slug.current,
     date,
     summary,
-    author
+    "author": coalesce(author->name, author)
   }`
 );
 

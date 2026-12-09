@@ -11,8 +11,6 @@ import Style from "../layouts/Style.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 
-
-
 // Inicializamos el creador de URLs de imágenes de Sanity
 const builder = imageUrlBuilder(client);
 
@@ -23,9 +21,22 @@ function urlFor(source: any) {
 // Obtenemos el slug de los parámetros de la URL
 const { slug } = Astro.params;
 const slugValue = Array.isArray(slug) ? slug[0] : slug;
-// Consultamos Sanity para el post actual
+// Consultamos Sanity para el post actual usando coalesce para soportar texto plano y referencia
 const post = await client.fetch(
-  `*[_type == "posts" && slug.current == $slug][0]`,
+  `*[_type == "posts" && slug.current == $slug][0] {
+    _id,
+    title,
+    slug,
+    "authorName": coalesce(author->name, author),
+    "authorBio": author->bio,
+    "authorImage": author->image,
+    date,
+    mainImage,
+    image,
+    categories,
+    summary,
+    content
+  }`,
   { slug: slugValue },
 );
 
@@ -58,7 +69,7 @@ const imageSource = post.mainImage || post.image;
       <p class="article-dek">{post.summary}</p>
 
       <div class="article-meta">
-        <span>by <strong>{post.author}</strong></span>
+        <span>by <span class="author-name">{post.authorName}</span></span>
         <span class="dot">◆</span>
         <span>
           {post.date ? new Date(post.date).toLocaleDateString("en-US") : ""}
@@ -91,6 +102,29 @@ const imageSource = post.mainImage || post.image;
     <div class="article-body">
       {post.content && <PortableText value={post.content} />}
     </div>
+
+    {
+      post.authorName && (
+        <aside class="author-box">
+          {post.authorImage && (
+            <img
+              src={urlFor(post.authorImage)
+                .width(144)
+                .height(144)
+                .fit("crop")
+                .auto("format")
+                .url()}
+              alt={post.authorImage.alt || post.authorName}
+              class="author-avatar"
+            />
+          )}
+          <div class="author-info">
+            <h3>Written by {post.authorName}</h3>
+            {post.authorBio && <p>{post.authorBio}</p>}
+          </div>
+        </aside>
+      )
+    }
   </main>
 
   <Footer />

@@ -37,8 +37,8 @@ export default {
         {
             name: 'author',
             title: 'Autor',
-            type: 'string',
-            validation: (Rule: Rule) => Rule.required().error('El autor es obligatorio.'),
+            type: 'reference',
+            to: [{ type: 'author' }],
         },
         {
             name: 'date',

@@ -23,7 +23,16 @@ import Ad from "../components/Ad.astro";
  * Se añade !(_id in path("drafts.**")) para excluir borradores.
  */
 const heroPosts = await client.fetch(`
-  *[_type == "posts" && defined(slug.current) && !(_id in path("drafts.**"))] | order(views desc)[0..2]
+  *[_type == "posts" && defined(slug.current) && !(_id in path("drafts.**"))] | order(views desc)[0..2] {
+    _id,
+    title,
+    slug,
+    date,
+    content,
+    image,
+    categories,
+    "authorName": coalesce(author->name, author)
+  }
 `);
 
 /*
@@ -121,7 +130,7 @@ const animePosts = await client.fetch(`
                 /* El color lo pone .hero-meta strong (ver Style.astro): tinta oscura
                   en móvil, blanco solo cuando el texto va sobre la foto. */
               }
-              <span>by <strong>{mainPost?.author}</strong></span>
+              <span>by {mainPost?.authorName}</span>
               <span class="dot">◆</span>
               <span>{naturalDate(mainPost?.date)}</span>
               <span class="dot">◆</span>

@@ -2568,4 +2568,36 @@
       transition-duration: 0.001ms !important;
     }
   }
+
+ .author-box {
+  display: flex;
+  align-items: flex-start; /* Alinea arriba a la izquierda */
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.author-avatar {
+  flex-shrink: 0; /* Evita que la imagen se aplaste si el texto es largo */
+  width: 72px;
+  height: 72px;
+  border-radius: 50%; /* Quítalo si prefieres esquina cuadrada o ligeramente redondeada */
+  object-fit: cover;
+}
+
+.author-box h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.author-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
 </style>
